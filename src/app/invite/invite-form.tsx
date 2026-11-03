@@ -10,9 +10,11 @@ export function InviteForm() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    setToken(new URLSearchParams(window.location.hash.slice(1)).get("token"));
+    const fromUrl = new URLSearchParams(window.location.hash.slice(1)).get("token");
+    // Effects run twice in React Strict Mode, and the second run finds the fragment already removed.
+    setToken((current) => current ?? fromUrl);
     // Remove the token from the address bar and browser history.
-    window.history.replaceState(null, "", window.location.pathname);
+    if (fromUrl) window.history.replaceState(null, "", window.location.pathname);
   }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -34,7 +36,7 @@ export function InviteForm() {
   }
 
   if (token === undefined) return null;
-  if (token === null) return <Alert>This link is missing its token. Ask an administrator for a new one.</Alert>;
+  if (token === null) return <Alert>This page needs the full link, which is hidden from the address bar once opened. Open the original link again, or ask an administrator for a new one.</Alert>;
 
   return (
     <form onSubmit={submit} className="space-y-3">
