@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { googleConfigured } from "@/auth";
-import { AuthCard } from "@/components/ui";
+import { AuthCard } from "@/components/forms";
 import { getCurrentUser } from "@/lib/server/session";
 import { LoginForm } from "./login-form";
 

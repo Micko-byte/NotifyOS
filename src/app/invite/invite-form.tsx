@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Alert, Button, Field } from "@/components/ui";
+import { Alert, Field } from "@/components/forms";
+import { Button } from "@/components/ui/button";
 import { api } from "@/lib/client/api";
 
 export function InviteForm() {

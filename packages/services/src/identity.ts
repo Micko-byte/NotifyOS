@@ -4,6 +4,7 @@ import { generateSecret, generateURI, verify as verifyTotp } from "otplib";
 import type { InvitationPurpose, Prisma, PrismaClient, UserStatus } from "@prisma/client";
 import { audit } from "./audit";
 import { AppError, badRequest, conflict, forbidden, notFound } from "./errors";
+import { notify } from "./notifications";
 import { clearRateLimit, hitRateLimit } from "./rate-limit";
 import { canAssignRole, isAdminRole, isSuperAdmin, type AuthUser } from "./rbac";
 import { decryptSecret, encryptSecret } from "./secrets";
@@ -213,6 +214,9 @@ export async function acceptInvitation(db: PrismaClient, input: { token: string;
       data: { passwordHash, status: "ACTIVE", name: input.name ?? invitation.user.name, sessionVersion: { increment: 1 } },
     });
     await audit(tx, { actorId: user.id, action: `invitation.accept.${invitation.purpose.toLowerCase()}`, entity: "Invitation", entityId: invitation.id });
+    if (invitation.invitedById && invitation.purpose === "ACCOUNT_SETUP") {
+      await notify(tx, { userId: invitation.invitedById, title: `${user.name ?? user.email} joined Notify OS`, body: "Their invitation was accepted.", href: "/admin/users" });
+    }
     return { email: user.email };
   });
 }
@@ -270,6 +274,9 @@ export async function setUserRoles(db: PrismaClient, actor: AuthUser, userId: st
     await tx.userRole.deleteMany({ where: { userId, role: { name: { in: removed } } } });
     await tx.userRole.createMany({ data: added.map((r) => ({ userId, roleId: r.id })) });
     await audit(tx, { actorId: actor.id, action: "user.roles_change", entity: "User", entityId: userId, meta: { added: added.map((r) => r.name), removed } });
+    if (actor.id !== userId && (added.length > 0 || removed.length > 0)) {
+      await notify(tx, { userId, title: "Your roles changed", body: `Your roles are now: ${roleNames.join(", ") || "none"}.` });
+    }
   });
 }
 
@@ -348,10 +355,10 @@ export async function resetUserMfa(db: PrismaClient, actor: AuthUser, userId: st
   });
 }
 
-export async function listAuditLogs(db: PrismaClient, input: { take: number; entity?: string; action?: string }) {
+export async function listAuditLogs(db: PrismaClient, input: { take: number; skip?: number; entity?: string; action?: string }) {
   return db.auditLog.findMany({
     where: { entity: input.entity, action: input.action },
-    orderBy: { createdAt: "desc" }, take: input.take,
+    orderBy: { createdAt: "desc" }, take: input.take, skip: input.skip,
     select: { id: true, action: true, entity: true, entityId: true, meta: true, createdAt: true, actor: { select: { id: true, email: true } } },
   });
 }

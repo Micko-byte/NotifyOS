@@ -11,6 +11,15 @@ function encryptionKey(): Buffer {
   return key;
 }
 
+export function encryptionKeyValid() {
+  try {
+    encryptionKey();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** AES-256-GCM. Format: v1.<iv>.<tag>.<ciphertext>, all base64url. */
 export function encryptSecret(plain: string): string {
   const iv = randomBytes(12);

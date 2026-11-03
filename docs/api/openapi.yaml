@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Notify OS API
-  version: 0.2.0
+  version: 0.3.0
   description: >
     Internal API for Notify OS. Every route except those marked public requires a signed-in session (Auth.js session
     cookie). Permissions are checked on the server against the caller's database roles on every request. Successful
@@ -246,12 +246,39 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/RateLimited" }
+  /notifications:
+    get:
+      summary: Your latest notifications and unread count
+      responses:
+        "200": { description: OK }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+  /notifications/read:
+    post:
+      summary: Mark your notifications as read; all of them when ids is omitted
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { ids: { type: array, maxItems: 100, items: { type: string, format: uuid } } } } } }
+      responses:
+        "204": { description: Marked }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /search:
+    get:
+      summary: Global search across the modules your permissions allow
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 2, maxLength: 100 } }
+      responses:
+        "200": { description: OK }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/RateLimited" }
   /audit-logs:
     get:
       summary: Read audit logs
       description: "Requires audit.read."
       parameters:
         - { name: take, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: skip, in: query, schema: { type: integer, minimum: 0, default: 0 } }
         - { name: entity, in: query, schema: { type: string } }
         - { name: action, in: query, schema: { type: string } }
       responses:

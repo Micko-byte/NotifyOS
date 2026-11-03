@@ -2,16 +2,40 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Alert, Button, Field } from "@/components/ui";
+import { Alert, Field, PageHeader } from "@/components/forms";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api } from "@/lib/client/api";
 
 type UserRow = { id: string; email: string; name: string | null; status: string; mfaEnabled: boolean; lastLoginAt: string | null; roles: string[] };
 type Pending = { id: string; email: string; purpose: string; expiresAt: string };
 
+function RoleChoices({ roles, selected }: { roles: string[]; selected?: string[] }) {
+  return (
+    <div className="grid gap-2 sm:grid-cols-2">
+      {roles.map((role) => (
+        <Label key={role} className="gap-2 text-xs font-normal">
+          <Checkbox name="role" value={role} defaultChecked={selected?.includes(role)} /> {role}
+        </Label>
+      ))}
+    </div>
+  );
+}
+
+function statusVariant(status: string) {
+  return status === "ACTIVE" ? "default" as const : status === "SUSPENDED" ? "destructive" as const : "outline" as const;
+}
+
 export function UsersAdmin({ currentUserId, users, roles, pending }: { currentUserId: string; users: UserRow[]; roles: string[]; pending: Pending[] }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [link, setLink] = useState<{ email: string; url: string } | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
 
   async function run(action: () => Promise<void>) {
     setError(null);
@@ -41,77 +65,104 @@ export function UsersAdmin({ currentUserId, users, roles, pending }: { currentUs
   const saveRoles = (event: FormEvent<HTMLFormElement>, userId: string) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    return run(() => api(`/api/v1/users/${userId}/roles`, { method: "PUT", body: { roles: form.getAll("role") } }));
+    return run(async () => {
+      await api(`/api/v1/users/${userId}/roles`, { method: "PUT", body: { roles: form.getAll("role") } });
+      setEditing(null);
+    });
   };
 
   return (
-    <section className="space-y-8">
-      <h1 className="text-2xl font-semibold">Users</h1>
+    <section className="space-y-6">
+      <PageHeader title="Users & Permissions" description="Access is by invitation only. Roles decide what each person can open." />
       {error && <Alert>{error}</Alert>}
 
-      <form onSubmit={invite} className="max-w-xl space-y-3 rounded-lg border border-black/10 bg-white p-4">
-        <h2 className="font-semibold">Invite a user</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Email" name="email" type="email" required />
-          <Field label="Name" name="name" />
-        </div>
-        <fieldset className="flex flex-wrap gap-3 text-sm">
-          <legend className="mb-1 font-medium">Roles</legend>
-          {roles.map((role) => <label key={role} className="flex items-center gap-1"><input type="checkbox" name="role" value={role} /> {role}</label>)}
-        </fieldset>
-        <Button type="submit">Create invitation</Button>
-        {link && (
-          <Alert tone="info">
-            Send this one-time link to {link.email}. It is only shown now: <code data-testid="invite-link" className="break-all">{link.url}</code>
-          </Alert>
-        )}
-      </form>
+      <Card>
+        <CardHeader><CardTitle>Invite a user</CardTitle></CardHeader>
+        <CardContent>
+          <form onSubmit={invite} className="max-w-2xl space-y-4" aria-label="Invite a user">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Email" name="email" type="email" required />
+              <Field label="Name" name="name" />
+            </div>
+            <fieldset>
+              <legend className="mb-2 text-sm font-medium">Roles</legend>
+              <RoleChoices roles={roles} />
+            </fieldset>
+            <Button type="submit">Create invitation</Button>
+            {link && (
+              <Alert tone="info">
+                Send this one-time link to {link.email}. It is only shown now: <code data-testid="invite-link" className="break-all">{link.url}</code>
+              </Alert>
+            )}
+          </form>
+        </CardContent>
+      </Card>
 
       {pending.length > 0 && (
-        <div>
-          <h2 className="mb-2 font-semibold">Open invitations</h2>
-          <ul className="divide-y divide-black/10 rounded-lg border border-black/10 bg-white text-sm">
-            {pending.map((i) => (
-              <li key={i.id} className="flex items-center justify-between gap-3 p-3">
-                <span>{i.email} <span className="text-muted">expires {new Date(i.expiresAt).toLocaleDateString()}</span></span>
-                <Button variant="secondary" onClick={() => run(() => api(`/api/v1/invitations/${i.id}`, { method: "DELETE" }))}>Revoke</Button>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <Card>
+          <CardHeader><CardTitle>Open invitations</CardTitle></CardHeader>
+          <CardContent>
+            <ul className="divide-y text-sm">
+              {pending.map((i) => (
+                <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span>{i.email} <span className="text-muted-foreground">expires {new Date(i.expiresAt).toLocaleDateString()}</span></span>
+                  <Button variant="outline" size="sm" onClick={() => run(() => api(`/api/v1/invitations/${i.id}`, { method: "DELETE" }))}>Revoke</Button>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
       )}
 
-      <div className="overflow-x-auto rounded-lg border border-black/10 bg-white">
-        <table className="w-full text-left text-sm">
-          <thead className="text-muted"><tr><th className="p-3">User</th><th className="p-3">Status</th><th className="p-3">Roles</th><th className="p-3">Actions</th></tr></thead>
-          <tbody className="divide-y divide-black/10">
+      <div className="overflow-x-auto rounded-lg border bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow><TableHead>User</TableHead><TableHead>Status</TableHead><TableHead>Roles</TableHead><TableHead>Actions</TableHead></TableRow>
+          </TableHeader>
+          <TableBody>
             {users.map((u) => (
-              <tr key={u.id} data-testid={`user-${u.email}`} className="align-top">
-                <td className="p-3">{u.email}<div className="text-muted">{u.name}{u.mfaEnabled ? " (2FA on)" : ""}</div></td>
-                <td className="p-3">{u.status}</td>
-                <td className="p-3">
-                  <form onSubmit={(e) => saveRoles(e, u.id)} key={u.roles.join()} className="space-y-2">
-                    <div className="flex max-w-sm flex-wrap gap-2">
-                      {roles.map((role) => <label key={role} className="flex items-center gap-1 text-xs"><input type="checkbox" name="role" value={role} defaultChecked={u.roles.includes(role)} /> {role}</label>)}
-                    </div>
-                    <Button variant="secondary" type="submit">Save roles</Button>
-                  </form>
-                </td>
-                <td className="space-y-2 p-3">
-                  {u.id !== currentUserId && u.status === "ACTIVE" && <Button variant="secondary" onClick={() => run(() => api(`/api/v1/users/${u.id}/status`, { method: "PUT", body: { status: "SUSPENDED" } }))}>Suspend</Button>}
-                  {u.id !== currentUserId && u.status === "SUSPENDED" && <Button variant="secondary" onClick={() => run(() => api(`/api/v1/users/${u.id}/status`, { method: "PUT", body: { status: "ACTIVE" } }))}>Reactivate</Button>}
-                  {u.status === "ACTIVE" && u.id !== currentUserId && (
-                    <Button variant="secondary" onClick={() => run(async () => {
-                      const result = await api<{ link: string }>(`/api/v1/users/${u.id}/password-reset`, { method: "POST" });
-                      setLink({ email: u.email, url: result.link });
-                    })}>Password reset link</Button>
-                  )}
-                  {u.mfaEnabled && u.id !== currentUserId && <Button variant="secondary" onClick={() => run(() => api(`/api/v1/users/${u.id}/mfa`, { method: "DELETE" }))}>Reset 2FA</Button>}
-                </td>
-              </tr>
+              <TableRow key={u.id} data-testid={`user-${u.email}`} className="align-top">
+                <TableCell>
+                  <span className="font-medium">{u.email}</span>
+                  <span className="block text-xs text-muted-foreground">{u.name}{u.mfaEnabled ? " · 2FA on" : ""}</span>
+                </TableCell>
+                <TableCell><Badge variant={statusVariant(u.status)}>{u.status}</Badge></TableCell>
+                <TableCell>
+                  <div className="flex max-w-xs flex-wrap gap-1">
+                    {u.roles.map((role) => <Badge key={role} variant="outline">{role}</Badge>)}
+                    {u.roles.length === 0 && <span className="text-xs text-muted-foreground">None</span>}
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <div className="flex flex-wrap gap-1.5">
+                    <Dialog open={editing === u.id} onOpenChange={(open) => setEditing(open ? u.id : null)}>
+                      <DialogTrigger asChild><Button variant="outline" size="sm">Edit roles</Button></DialogTrigger>
+                      <DialogContent>
+                        <DialogHeader>
+                          <DialogTitle>Roles for {u.email}</DialogTitle>
+                          <DialogDescription>Changes apply on this person&apos;s next request.</DialogDescription>
+                        </DialogHeader>
+                        <form onSubmit={(e) => saveRoles(e, u.id)} className="space-y-4">
+                          <RoleChoices roles={roles} selected={u.roles} />
+                          <DialogFooter><Button type="submit">Save roles</Button></DialogFooter>
+                        </form>
+                      </DialogContent>
+                    </Dialog>
+                    {u.id !== currentUserId && u.status === "ACTIVE" && <Button variant="outline" size="sm" onClick={() => run(() => api(`/api/v1/users/${u.id}/status`, { method: "PUT", body: { status: "SUSPENDED" } }))}>Suspend</Button>}
+                    {u.id !== currentUserId && u.status === "SUSPENDED" && <Button variant="outline" size="sm" onClick={() => run(() => api(`/api/v1/users/${u.id}/status`, { method: "PUT", body: { status: "ACTIVE" } }))}>Reactivate</Button>}
+                    {u.status === "ACTIVE" && u.id !== currentUserId && (
+                      <Button variant="outline" size="sm" onClick={() => run(async () => {
+                        const result = await api<{ link: string }>(`/api/v1/users/${u.id}/password-reset`, { method: "POST" });
+                        setLink({ email: u.email, url: result.link });
+                      })}>Password reset link</Button>
+                    )}
+                    {u.mfaEnabled && u.id !== currentUserId && <Button variant="outline" size="sm" onClick={() => run(() => api(`/api/v1/users/${u.id}/mfa`, { method: "DELETE" }))}>Reset 2FA</Button>}
+                  </div>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </section>
   );

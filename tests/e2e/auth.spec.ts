@@ -55,9 +55,9 @@ test.describe.serial("invitation-only sign-in", () => {
   test("Super Admin signs in and invites a team member", async ({ page }) => {
     await login(page, ROOT.email, ROOT.password);
     await expect(page.getByRole("heading", { name: "Welcome, Root Admin" })).toBeVisible();
-    await page.getByRole("link", { name: "Users" }).click();
+    await page.locator('[data-sidebar="sidebar"]').getByRole("link", { name: "Users" }).click();
     await page.getByLabel("Email").fill(STAFF.email);
-    await page.locator("form", { hasText: "Invite a user" }).getByLabel("TEAM_MEMBER").check();
+    await page.getByRole("form", { name: "Invite a user" }).getByLabel("TEAM_MEMBER").check();
     await page.getByRole("button", { name: "Create invitation" }).click();
     staffLink = (await page.getByTestId("invite-link").textContent()) ?? "";
     expect(staffLink).toContain("/invite#token=");
@@ -127,7 +127,8 @@ test.describe.serial("invitation-only sign-in", () => {
     await page.getByRole("button", { name: "Confirm" }).click();
     await expect(alertOn(page)).toContainText("Two-factor authentication is on");
 
-    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.getByRole("button", { name: "User menu" }).click();
+    await page.getByRole("menuitem", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/login/);
 
     await login(page, STAFF.email, STAFF.password);

@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Alert, Button, Field } from "@/components/ui";
+import { Alert, Field } from "@/components/forms";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { api } from "@/lib/client/api";
 
 type Enrollment = { secret: string; qrDataUrl: string };
@@ -54,39 +56,45 @@ export function AccountForms({ mfaEnabled }: { mfaEnabled: boolean }) {
   };
 
   return (
-    <div className="max-w-md space-y-8">
+    <div className="grid max-w-3xl gap-4">
       {error && <Alert>{error}</Alert>}
       {notice && <Alert tone="info">{notice}</Alert>}
 
-      <form onSubmit={changePassword} className="space-y-3">
-        <h2 className="font-semibold">Change password</h2>
+      <Card>
+        <CardHeader><CardTitle>Change password</CardTitle></CardHeader>
+        <CardContent>
+        <form onSubmit={changePassword} className="max-w-md space-y-3">
         <Field label="Current password" name="current" type="password" autoComplete="current-password" />
         <Field label="New password (at least 12 characters)" name="next" type="password" autoComplete="new-password" minLength={12} required />
         <Button type="submit">Change password</Button>
-      </form>
+        </form>
+        </CardContent>
+      </Card>
 
-      <div className="space-y-3">
-        <h2 className="font-semibold">Two-factor authentication</h2>
+      <Card>
+        <CardHeader><CardTitle>Two-factor authentication</CardTitle></CardHeader>
+        <CardContent className="max-w-md space-y-3">
         {enabled ? (
           <form onSubmit={disableMfa} className="space-y-3">
-            <p className="text-sm text-muted">On. Enter a current code to turn it off.</p>
+            <p className="text-sm text-muted-foreground">On. Enter a current code to turn it off.</p>
             <Field label="Authenticator code" name="code" inputMode="numeric" autoComplete="one-time-code" required />
-            <Button type="submit" variant="secondary">Turn off</Button>
+            <Button type="submit" variant="outline">Turn off</Button>
           </form>
         ) : enrollment ? (
           <form onSubmit={confirmMfa} className="space-y-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={enrollment.qrDataUrl} alt="QR code for your authenticator app" width={180} height={180} />
-            <p className="text-sm text-muted">Scan this, or enter the key: <code data-testid="mfa-secret">{enrollment.secret}</code></p>
+            <p className="text-sm text-muted-foreground">Scan this, or enter the key: <code data-testid="mfa-secret">{enrollment.secret}</code></p>
             <Field label="Authenticator code" name="code" inputMode="numeric" autoComplete="one-time-code" required />
             <Button type="submit">Confirm</Button>
           </form>
         ) : (
-          <Button variant="secondary" onClick={() => run(async () => setEnrollment(await api<Enrollment>("/api/v1/me/mfa", { method: "POST" })))}>
+          <Button variant="outline" onClick={() => run(async () => setEnrollment(await api<Enrollment>("/api/v1/me/mfa", { method: "POST" })))}>
             Set up authenticator app
           </Button>
         )}
-      </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

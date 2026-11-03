@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { signIn } from "next-auth/react";
-import { Alert, Button, Field } from "@/components/ui";
+import { Alert, Field } from "@/components/forms";
+import { Button } from "@/components/ui/button";
 
 const MESSAGES: Record<string, string> = {
   invalid: "That email or password is not correct.",
@@ -45,11 +46,11 @@ export function LoginForm({ googleEnabled, initialError, justSetUp }: { googleEn
         {needsCode && <Field label="Authenticator code" name="totp" inputMode="numeric" autoComplete="one-time-code" autoFocus required />}
         <Button type="submit" disabled={busy} className="w-full">{busy ? "Signing in..." : "Sign in"}</Button>
       </form>
-      <Button variant="secondary" className="w-full" disabled={!googleEnabled} onClick={() => signIn("google", { redirectTo: "/" })}>
+      <Button variant="outline" className="w-full" disabled={!googleEnabled} onClick={() => signIn("google", { redirectTo: "/" })}>
         Continue with Google
       </Button>
-      {!googleEnabled && <p className="text-xs text-muted">Google sign-in is off because GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are not set.</p>}
-      <p className="text-xs text-muted">Access is by invitation only.</p>
+      {!googleEnabled && <p className="text-xs text-muted-foreground">Google sign-in is off because GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are not set.</p>}
+      <p className="text-xs text-muted-foreground">Access is by invitation only.</p>
     </div>
   );
 }

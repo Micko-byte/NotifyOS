@@ -11,9 +11,12 @@ Verify each phase with `npm test`, `npx prisma migrate dev`, and Playwright befo
 6. Dashboard from posted journals only.
 7. OpenAI agents (server-side tools, autonomy levels), BullMQ workflows, voice.
 8. Integrations (Paystack/M-Pesa verified webhooks), Dockerfile, AWS IaC, OpenAPI, e2e tests.
-Done: Phase 1 (see docs/architecture/identity-and-security.md). Existing, tested: accounting.ts, rbac.ts, identity.ts. Phases 2-8 are unbuilt.
+Done: Phases 1-2 (see docs/architecture/identity-and-security.md and docs/architecture/ui-shell.md). Existing, tested: accounting.ts, rbac.ts, identity.ts. Phases 3-8 are unbuilt.
 
-## Rules added in Phase 1
+## Rules added so far
+- Colours and radii live only in src/app/theme.css; components use semantic tokens.
+- To build a module, add its page and set built: true in src/lib/navigation.ts. Unbuilt modules show "Not built yet", never sample data.
+- Run `npm run test:e2e:dev` as well as `npm run test:e2e`: Strict Mode bugs only appear in dev.
 - Build every /api/v1 handler with secured() or publicRoute() from src/lib/server/api.ts; a test fails otherwise. New routes also go in docs/api/openapi.yaml.
 - Every migration that creates a table must enable row level security on it; a test fails otherwise.
 - `npm test` and `npm run test:e2e` use a disposable local Postgres. Never point them at Supabase.

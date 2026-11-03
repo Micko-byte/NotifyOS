@@ -1,4 +1,4 @@
-import { AuthCard } from "@/components/ui";
+import { AuthCard } from "@/components/forms";
 import { InviteForm } from "./invite-form";
 
 export default function InvitePage() {

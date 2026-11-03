@@ -1,26 +1,27 @@
-import Link from "next/link";
+import { cookies } from "next/headers";
 import type { ReactNode } from "react";
-import { signOut } from "@/auth";
-import { Button } from "@/components/ui";
-import { hasPermission } from "@services/rbac";
+import { AppSidebar } from "@/components/shell/app-sidebar";
+import { TopBar } from "@/components/shell/top-bar";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { visibleNavKeys } from "@/lib/navigation";
 import { requireUser } from "@/lib/server/session";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const user = await requireUser();
+  const visibleKeys = visibleNavKeys(user);
+  const sidebarOpen = (await cookies()).get("sidebar_state")?.value !== "false";
   return (
-    <div className="min-h-screen">
-      <header className="flex items-center gap-5 bg-brand px-6 py-3 text-white">
-        <Link href="/" className="font-semibold">Notify OS</Link>
-        <nav className="flex flex-1 gap-4 text-sm">
-          <Link href="/account">Account</Link>
-          {hasPermission(user, "users.manage") && <Link href="/admin/users">Users</Link>}
-        </nav>
-        <span className="text-sm text-accent">{user.email}</span>
-        <form action={async () => { "use server"; await signOut({ redirectTo: "/login" }); }}>
-          <Button variant="secondary" className="text-ink" type="submit">Sign out</Button>
-        </form>
-      </header>
-      <main className="mx-auto max-w-5xl p-6">{children}</main>
-    </div>
+    <SidebarProvider defaultOpen={sidebarOpen}>
+      <AppSidebar visibleKeys={visibleKeys} />
+      <SidebarInset className="min-w-0">
+        <TopBar
+          visibleKeys={visibleKeys}
+          openAiConfigured={Boolean(process.env.OPENAI_API_KEY)}
+          user={{ name: user.name, email: user.email, roles: user.roles.map((r) => r.name) }}
+        />
+        {/* SidebarInset is already the page's <main> landmark. */}
+        <div className="mx-auto w-full max-w-6xl min-w-0 flex-1 p-4 sm:p-6">{children}</div>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }

@@ -1,0 +1,52 @@
+/*
+ * The one place Notify OS colours and radii are defined. Components use semantic tokens such as bg-primary or
+ * text-muted-foreground, never raw hex values, so changing the brand only means changing this file.
+ */
+:root {
+  /* Brand palette */
+  --brand-primary: #132d30;
+  --brand-secondary: #113337;
+  --brand-accent: #daf5f6;
+  --brand-background: #f5f8f7;
+  --brand-dark: #0d2224;
+  --brand-text: #172d2f;
+  --brand-muted-text: #647779;
+
+  /* Application surfaces */
+  --background: var(--brand-background);
+  --foreground: var(--brand-text);
+  --card: #ffffff;
+  --card-foreground: var(--brand-text);
+  --popover: #ffffff;
+  --popover-foreground: var(--brand-text);
+  --primary: var(--brand-primary);
+  --primary-foreground: #ffffff;
+  --secondary: var(--brand-secondary);
+  --secondary-foreground: #ffffff;
+  --muted: #eef3f2;
+  --muted-foreground: var(--brand-muted-text);
+  --accent: var(--brand-accent);
+  --accent-foreground: var(--brand-primary);
+  --destructive: #b42318;
+  --border: #d9e2e1;
+  --input: #c9d5d4;
+  --ring: #2b6a70;
+  --radius: 0.5rem;
+
+  /* Chart series, used from Phase 6 */
+  --chart-1: #132d30;
+  --chart-2: #2b6a70;
+  --chart-3: #4f9aa1;
+  --chart-4: #8cc8cd;
+  --chart-5: #daf5f6;
+
+  /* Sidebar */
+  --sidebar: var(--brand-primary);
+  --sidebar-foreground: #d5e6e6;
+  --sidebar-primary: var(--brand-accent);
+  --sidebar-primary-foreground: var(--brand-primary);
+  --sidebar-accent: #1d4347;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #24494d;
+  --sidebar-ring: var(--brand-accent);
+}

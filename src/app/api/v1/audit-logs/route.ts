@@ -5,6 +5,7 @@ import { db } from "@/lib/server/db";
 
 const query = z.object({
   take: z.coerce.number().int().min(1).max(200).default(50),
+  skip: z.coerce.number().int().min(0).default(0),
   entity: z.string().max(64).optional(),
   action: z.string().max(64).optional(),
 });
