@@ -19,7 +19,7 @@ cp .env.example .env     # fill in; never commit
 npm install
 npx prisma migrate deploy
 npm run db:seed
-npm run admin:invite -- you@example.com     # prints a one-time link to set a Super Admin's password
+npm run admin:invite -- you@example.com --open     # opens a one-time link to set a Super Admin's password
 npm run dev
 ```
 `admin:invite` only works for accounts already in the database, such as the seeded Super Admins, and only until they activate. With Google configured, a seeded Super Admin can use Google instead.
