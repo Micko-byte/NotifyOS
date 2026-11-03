@@ -18,7 +18,7 @@ export default async function ForecastPage() {
   return (
     <div className="space-y-6">
       <p className="text-sm text-muted-foreground">
-        {formatDate(forecast.period.start)} to {formatDate(forecast.period.end)}, calculated from live deals. Weighted means value times probability, and projected means won plus weighted. Deal values exclude tax. Each currency is shown separately until exchange rates arrive in Finance.
+        {formatDate(forecast.period.start)} to {formatDate(forecast.period.end)}, calculated from live deals. Weighted means value times probability, and projected means won plus weighted. Deal values exclude tax. Each currency is shown separately, without conversion.
       </p>
       {forecast.rows.length === 0 && <p className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">No open deals, won deals or targets yet.</p>}
       {forecast.rows.map((row) => (

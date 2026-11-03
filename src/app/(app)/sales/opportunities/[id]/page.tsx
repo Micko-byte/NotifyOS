@@ -53,7 +53,7 @@ export default async function OpportunityPage({ params }: { params: Promise<{ id
             {deal.project && <p>Project: {deal.project.name} <Badge variant="outline">{titleCase(deal.project.status)}</Badge></p>}
             {deal.invoice && (
               <p>
-                Invoice: {deal.invoice.number} · {formatMoney(deal.invoice.total, deal.invoice.currency)} including tax{" "}
+                Invoice: {hasPermission(user, "finance.read") ? <Link href={`/finance/invoices/${deal.invoice.id}`} className="underline underline-offset-2">{deal.invoice.number}</Link> : deal.invoice.number} · {formatMoney(deal.invoice.total, deal.invoice.currency)} including tax{" "}
                 <Badge variant={deal.invoice.status === "ISSUED" ? "default" : "outline"}>{titleCase(deal.invoice.status)}</Badge>
               </p>
             )}

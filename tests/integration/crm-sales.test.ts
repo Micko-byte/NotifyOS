@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
-import { decideApproval, listApprovals, resubmitInvoice } from "../../packages/services/src/approvals";
+import { decideApproval, listApprovals } from "../../packages/services/src/approvals";
+import { submitInvoice } from "../../packages/services/src/finance";
 import {
   archiveOrganisation, convertLead, createActivity, createContact, createLead, createOrganisation, findDuplicates, listDuplicateGroups, listOrganisations, updateLead, updateOrganisation,
 } from "../../packages/services/src/crm";
@@ -291,9 +292,9 @@ describe("approvals", () => {
     expect(invoice.status).toBe("DRAFT");
     expect((await listNotifications(prisma, seller.id)).items[0].body).toContain("Wrong amount");
 
-    await resubmitInvoice(prisma, finance, invoice.id);
+    await submitInvoice(prisma, finance, invoice.id);
     expect((await prisma.invoice.findFirstOrThrow()).status).toBe("PENDING_APPROVAL");
-    await expect(resubmitInvoice(prisma, finance, invoice.id)).rejects.toThrow(/Only a draft/);
+    await expect(submitInvoice(prisma, finance, invoice.id)).rejects.toThrow(/Only a draft/);
     const [next] = await listApprovals(prisma, "PENDING");
     await expect(decideApproval(prisma, finance, next.id, { approved: true })).rejects.toThrow(/other than the person/);
     await decideApproval(prisma, seller, next.id, { approved: true }).catch((e) => expect(String(e)).toMatch(/cannot decide/));

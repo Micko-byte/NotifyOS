@@ -63,3 +63,23 @@ export const opportunityFields = {
 };
 
 export const oppStage = z.enum(["NEW", "QUALIFIED", "PROPOSAL", "NEGOTIATION", "WON", "LOST"]);
+
+export const rate = z.string().trim().regex(/^\d{1,10}(\.\d{1,8})?$/, "Enter a rate such as 129.50");
+/** A tax rate as a fraction: 0.16 means 16%. */
+export const taxRate = z.string().trim().regex(/^(0(\.\d{1,4})?|1(\.0{1,4})?)$/, "Enter a rate between 0 and 1, such as 0.16");
+export const date = z.coerce.date();
+export const reasonBody = z.object({ reason: requiredText(500), date: date.optional() });
+
+export const documentLine = z.object({
+  description: requiredText(500),
+  quantity,
+  unitPrice: money,
+  discount: z.preprocess(blankToNull, money.nullable().optional()).transform((value) => value ?? undefined),
+  taxCode: z.string().trim().min(1).max(20),
+});
+
+export const journalBody = z.object({
+  date,
+  description: requiredText(300),
+  lines: z.array(z.object({ accountId: id, debit: money, credit: money, memo: optionalText(200) })).min(2).max(200),
+});

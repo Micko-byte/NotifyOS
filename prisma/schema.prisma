@@ -82,6 +82,26 @@ enum ProjectStatus {
   CANCELLED
 }
 
+enum AccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  REVENUE
+  EXPENSE
+}
+
+enum CashFlowCategory {
+  OPERATING
+  INVESTING
+  FINANCING
+}
+
+enum ExpenseStatus {
+  UNPAID
+  PAID
+  VOID
+}
+
 enum OppStage {
   NEW
   QUALIFIED
@@ -92,33 +112,41 @@ enum OppStage {
 }
 
 model User {
-  id                 String            @id @default(uuid()) @db.Uuid
-  email              String            @unique
+  id                 String             @id @default(uuid()) @db.Uuid
+  email              String             @unique
   name               String?
   passwordHash       String? // Argon2id
-  status             UserStatus        @default(INVITED)
+  status             UserStatus         @default(INVITED)
   mfaSecret          String? // AES-256-GCM encrypted with ENCRYPTION_KEY
   mfaEnabledAt       DateTime?
-  sessionVersion     Int               @default(0) // bump to invalidate every session of this user
+  sessionVersion     Int                @default(0) // bump to invalidate every session of this user
   lastLoginAt        DateTime?
-  createdAt          DateTime          @default(now())
-  updatedAt          DateTime          @default(now()) @updatedAt
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @default(now()) @updatedAt
   roles              UserRole[]
   auditLogs          AuditLog[]
-  invitations        Invitation[]      @relation("InvitationUser")
-  sentInvitations    Invitation[]      @relation("InvitationSender")
+  invitations        Invitation[]       @relation("InvitationUser")
+  sentInvitations    Invitation[]       @relation("InvitationSender")
   notifications      Notification[]
-  ownedOrganisations Organisation[]    @relation("OrganisationOwner")
-  ownedLeads         Lead[]            @relation("LeadOwner")
-  ownedOpportunities Opportunity[]     @relation("OpportunityOwner")
+  ownedOrganisations Organisation[]     @relation("OrganisationOwner")
+  ownedLeads         Lead[]             @relation("LeadOwner")
+  ownedOpportunities Opportunity[]      @relation("OpportunityOwner")
   activities         Activity[]
-  approvalsRequested ApprovalRequest[] @relation("ApprovalRequester")
-  approvalsDecided   ApprovalRequest[] @relation("ApprovalDecider")
+  approvalsRequested ApprovalRequest[]  @relation("ApprovalRequester")
+  approvalsDecided   ApprovalRequest[]  @relation("ApprovalDecider")
   salesTargets       SalesTarget[]
   proposals          Proposal[]
   quotations         Quotation[]
   invoicesCreated    Invoice[]
   ownedProjects      Project[]
+  journalsCreated    JournalEntry[]     @relation("JournalCreator")
+  journalsPosted     JournalEntry[]     @relation("JournalPoster")
+  periodsLocked      AccountingPeriod[]
+  paymentsRecorded   Payment[]
+  expensesRecorded   Expense[]
+  exchangeRatesAdded ExchangeRate[]
+  budgetsCreated     Budget[]
+  bankMatches        BankMatch[]
 }
 
 model Invitation {
@@ -427,39 +455,77 @@ model TaxRate {
 }
 
 model Currency {
-  code          String        @id
+  code          String         @id
   name          String
   opportunities Opportunity[]
   quotations    Quotation[]
   salesTargets  SalesTarget[]
   invoices      Invoice[]
+  expenses      Expense[]
+  exchangeRates ExchangeRate[]
 }
 
 model Account {
-  id    String        @id @default(uuid()) @db.Uuid
-  code  String        @unique
-  name  String
-  type  String // ASSET LIABILITY EQUITY REVENUE EXPENSE
-  lines JournalLine[]
+  id               String              @id @default(uuid()) @db.Uuid
+  code             String              @unique
+  name             String
+  type             AccountType
+  // Set on the accounts automation posts to, such as AR or VAT_OUTPUT. These cannot be deactivated or retyped.
+  systemKey        String?             @unique
+  // Cash and bank accounts. Only these can receive payments or be reconciled.
+  isCash           Boolean             @default(false)
+  cashFlowCategory CashFlowCategory    @default(OPERATING)
+  active           Boolean             @default(true)
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @default(now()) @updatedAt
+  lines            JournalLine[]
+  expenses         Expense[]           @relation("ExpenseAccount")
+  expensesPaidFrom Expense[]           @relation("ExpensePaidFrom")
+  payments         Payment[]
+  budgetLines      BudgetLine[]
+  statementLines   BankStatementLine[]
+
+  @@index([type])
 }
 
 model AccountingPeriod {
-  id       String         @id @default(uuid()) @db.Uuid
-  startsAt DateTime
-  endsAt   DateTime
-  status   PeriodStatus   @default(OPEN)
-  entries  JournalEntry[]
+  id         String         @id @default(uuid()) @db.Uuid
+  startsAt   DateTime       @unique // periods are calendar months, created the first time they are needed
+  endsAt     DateTime
+  status     PeriodStatus   @default(OPEN)
+  lockedAt   DateTime?
+  lockedById String?        @db.Uuid
+  lockedBy   User?          @relation(fields: [lockedById], references: [id])
+  entries    JournalEntry[]
 }
 
+// Amounts on lines are always in the base currency (KES). Currency and rate record the source document's terms.
 model JournalEntry {
-  id         String           @id @default(uuid()) @db.Uuid
-  periodId   String           @db.Uuid
-  reference  String           @unique
-  status     JournalStatus    @default(DRAFT)
-  reversesId String?          @unique @db.Uuid
-  postedAt   DateTime?
-  period     AccountingPeriod @relation(fields: [periodId], references: [id])
-  lines      JournalLine[]
+  id             String           @id @default(uuid()) @db.Uuid
+  periodId       String           @db.Uuid
+  reference      String           @unique
+  date           DateTime
+  description    String
+  status         JournalStatus    @default(DRAFT)
+  currency       String           @default("KES")
+  exchangeRate   Decimal          @default(1) @db.Decimal(18, 8)
+  sourceType     String           @default("MANUAL")
+  sourceId       String?          @db.Uuid
+  reversesId     String?          @unique @db.Uuid
+  reversalReason String?
+  postedAt       DateTime?
+  postedById     String?          @db.Uuid
+  createdById    String?          @db.Uuid
+  createdAt      DateTime         @default(now())
+  period         AccountingPeriod @relation(fields: [periodId], references: [id])
+  reverses       JournalEntry?    @relation("Reversal", fields: [reversesId], references: [id])
+  reversedBy     JournalEntry?    @relation("Reversal")
+  createdBy      User?            @relation("JournalCreator", fields: [createdById], references: [id])
+  postedBy       User?            @relation("JournalPoster", fields: [postedById], references: [id])
+  lines          JournalLine[]
+
+  @@index([status, date])
+  @@index([sourceType, sourceId])
 }
 
 model JournalLine {
@@ -468,10 +534,13 @@ model JournalLine {
   accountId String       @db.Uuid
   debit     Decimal      @default(0) @db.Decimal(18, 2)
   credit    Decimal      @default(0) @db.Decimal(18, 2)
+  memo      String?
   entry     JournalEntry @relation(fields: [entryId], references: [id])
   account   Account      @relation(fields: [accountId], references: [id])
+  bankMatch BankMatch?
 
   @@index([accountId])
+  @@index([entryId])
 }
 
 model Invoice {
@@ -484,6 +553,10 @@ model Invoice {
   subtotal       Decimal       @db.Decimal(18, 2)
   tax            Decimal       @db.Decimal(18, 2)
   total          Decimal       @db.Decimal(18, 2)
+  exchangeRate   Decimal?      @db.Decimal(18, 8) // set when issued
+  journalEntryId String?       @unique @db.Uuid
+  voidedAt       DateTime?
+  voidReason     String?
   issuedAt       DateTime?
   dueAt          DateTime?
   createdById    String?       @db.Uuid
@@ -514,14 +587,149 @@ model InvoiceItem {
 }
 
 model Payment {
-  id          String  @id @default(uuid()) @db.Uuid
-  invoiceId   String  @db.Uuid
-  provider    String
-  providerRef String
-  amount      Decimal @db.Decimal(18, 2)
-  invoice     Invoice @relation(fields: [invoiceId], references: [id])
+  id             String    @id @default(uuid()) @db.Uuid
+  invoiceId      String    @db.Uuid
+  provider       String // MANUAL, PAYSTACK, MPESA
+  providerRef    String
+  amount         Decimal   @db.Decimal(18, 2) // in the invoice currency
+  date           DateTime  @default(now())
+  exchangeRate   Decimal   @default(1) @db.Decimal(18, 8)
+  // The base currency amount taken off the receivable, at the invoice's rate.
+  receivableBase Decimal   @default(0) @db.Decimal(18, 2)
+  bankAccountId  String?   @db.Uuid
+  journalEntryId String?   @unique @db.Uuid
+  reversedAt     DateTime?
+  reversalReason String?
+  notes          String?
+  createdById    String?   @db.Uuid
+  createdAt      DateTime  @default(now())
+  invoice        Invoice   @relation(fields: [invoiceId], references: [id])
+  bankAccount    Account?  @relation(fields: [bankAccountId], references: [id])
+  createdBy      User?     @relation(fields: [createdById], references: [id])
 
   @@unique([provider, providerRef])
+  @@index([invoiceId])
+}
+
+model Vendor {
+  id         String    @id @default(uuid()) @db.Uuid
+  name       String
+  nameKey    String
+  email      String?
+  phone      String?
+  taxPin     String?
+  notes      String?
+  archivedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @default(now()) @updatedAt
+  expenses   Expense[]
+
+  @@index([nameKey])
+}
+
+model Expense {
+  id                String        @id @default(uuid()) @db.Uuid
+  number            String        @unique
+  vendorId          String?       @db.Uuid
+  accountId         String        @db.Uuid
+  date              DateTime
+  description       String
+  currency          String        @default("KES")
+  exchangeRate      Decimal       @default(1) @db.Decimal(18, 8)
+  taxCode           String
+  netAmount         Decimal       @db.Decimal(18, 2)
+  taxAmount         Decimal       @db.Decimal(18, 2)
+  totalAmount       Decimal       @db.Decimal(18, 2)
+  // The base currency amount owed, at the expense's rate.
+  payableBase       Decimal       @db.Decimal(18, 2)
+  status            ExpenseStatus @default(UNPAID)
+  paidFromAccountId String?       @db.Uuid
+  paidAt            DateTime?
+  journalEntryId    String        @unique @db.Uuid
+  paymentJournalId  String?       @unique @db.Uuid
+  voidedAt          DateTime?
+  voidReason        String?
+  createdById       String?       @db.Uuid
+  createdAt         DateTime      @default(now())
+  vendor            Vendor?       @relation(fields: [vendorId], references: [id])
+  account           Account       @relation("ExpenseAccount", fields: [accountId], references: [id])
+  paidFrom          Account?      @relation("ExpensePaidFrom", fields: [paidFromAccountId], references: [id])
+  createdBy         User?         @relation(fields: [createdById], references: [id])
+  currencyRef       Currency      @relation(fields: [currency], references: [code])
+
+  @@index([status])
+  @@index([date])
+}
+
+// 1 unit of currency = rate KES, from this date until a newer rate takes over.
+model ExchangeRate {
+  id            String   @id @default(uuid()) @db.Uuid
+  currency      String
+  effectiveDate DateTime
+  rate          Decimal  @db.Decimal(18, 8)
+  createdById   String?  @db.Uuid
+  createdAt     DateTime @default(now())
+  currencyRef   Currency @relation(fields: [currency], references: [code])
+  createdBy     User?    @relation(fields: [createdById], references: [id])
+
+  @@unique([currency, effectiveDate])
+}
+
+model Budget {
+  id          String       @id @default(uuid()) @db.Uuid
+  name        String
+  periodStart DateTime
+  periodEnd   DateTime
+  createdById String?      @db.Uuid
+  createdAt   DateTime     @default(now())
+  createdBy   User?        @relation(fields: [createdById], references: [id])
+  lines       BudgetLine[]
+}
+
+model BudgetLine {
+  id        String  @id @default(uuid()) @db.Uuid
+  budgetId  String  @db.Uuid
+  accountId String  @db.Uuid
+  amount    Decimal @db.Decimal(18, 2)
+  budget    Budget  @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  account   Account @relation(fields: [accountId], references: [id])
+
+  @@unique([budgetId, accountId])
+}
+
+model BankStatementLine {
+  id          String     @id @default(uuid()) @db.Uuid
+  accountId   String     @db.Uuid
+  date        DateTime
+  description String
+  reference   String?
+  amount      Decimal    @db.Decimal(18, 2) // positive is money in, negative is money out
+  // Stops the same statement being imported twice.
+  dedupeKey   String
+  createdAt   DateTime   @default(now())
+  account     Account    @relation(fields: [accountId], references: [id])
+  match       BankMatch?
+
+  @@unique([accountId, dedupeKey])
+  @@index([accountId, date])
+}
+
+// Reconciliation lives here because posted journal lines can never be changed.
+model BankMatch {
+  id              String            @id @default(uuid()) @db.Uuid
+  statementLineId String            @unique @db.Uuid
+  journalLineId   String            @unique @db.Uuid
+  matchedById     String?           @db.Uuid
+  createdAt       DateTime          @default(now())
+  statementLine   BankStatementLine @relation(fields: [statementLineId], references: [id])
+  journalLine     JournalLine       @relation(fields: [journalLineId], references: [id])
+  matchedBy       User?             @relation(fields: [matchedById], references: [id])
+}
+
+model CompanySetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @default(now()) @updatedAt
 }
 
 model WebhookEvent {

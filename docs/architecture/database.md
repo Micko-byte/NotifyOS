@@ -9,7 +9,7 @@ PostgreSQL on Supabase, through Prisma. `DATABASE_URL` is the pooled runtime con
 | CRM | Organisation, Contact, Lead, Activity |
 | Sales | Opportunity, Proposal, Quotation, QuotationItem, SalesTarget |
 | Delivery | Project (a minimal record until Phase 5) |
-| Finance | Currency, TaxRate, DocumentCounter, Invoice, InvoiceItem, Payment, Account, AccountingPeriod, JournalEntry, JournalLine |
+| Finance | Currency, TaxRate, ExchangeRate, DocumentCounter, Invoice, InvoiceItem, Payment, Vendor, Expense, Account, AccountingPeriod, JournalEntry, JournalLine, Budget, BudgetLine, BankStatementLine, BankMatch, CompanySetting |
 | Platform | ApprovalRequest, AuditLog, WebhookEvent, Agent |
 
 ## Conventions
@@ -22,6 +22,7 @@ PostgreSQL on Supabase, through Prisma. `DATABASE_URL` is the pooled runtime con
 - Each deal has at most one project and one invoice (unique `opportunityId`).
 - A record has at most one pending approval per action. This is a partial unique index created by hand in the `crm_and_sales` migration, because Prisma cannot express one.
 - Document numbers, payments per provider reference, and webhook events per provider event are all unique.
+- Posted journals cannot be changed or deleted, must balance, and every line is one-sided. Triggers and a check constraint in the `accounting` migration enforce this. See [finance](finance.md).
 - Row level security is on for every table, with no policies. See [identity and security](identity-and-security.md).
 
 ## Making a migration
@@ -31,4 +32,4 @@ npx prisma migrate dev --name your_change
 This needs an interactive terminal. Every migration that creates a table must also enable row level security on it; an integration test fails otherwise.
 
 ## Reference data
-`npm run db:seed` adds roles, permissions, currencies, and tax rates. It adds what is missing and never overwrites, so re-running it cannot undo a later configuration change. VAT at 16% is seeded as a starting value in the `TaxRate` table, and code always reads the rate from there.
+`npm run db:seed` adds roles, permissions, currencies, tax rates and a starting chart of accounts. It adds what is missing and never overwrites, so re-running it cannot undo a later configuration change. VAT at 16% is seeded as a starting value in the `TaxRate` table, and code always reads the rate from there.

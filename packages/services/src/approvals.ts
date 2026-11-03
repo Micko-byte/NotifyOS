@@ -1,32 +1,35 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { audit } from "./audit";
 import { badRequest, conflict, forbidden, notFound } from "./errors";
-import { formatMoney } from "./money";
+import { postInvoiceIssue } from "./ledger";
 import { notify } from "./notifications";
 import { hasPermission, type AuthUser } from "./rbac";
 
-// Moves to company settings in Phase 4.
-const PAYMENT_TERMS_DAYS = 30;
+const DEFAULT_PAYMENT_TERMS_DAYS = 30;
 
 type Handler = {
   /** Needed on top of approvals.decide, so a person can only approve what their role covers. */
   permission: string;
   href: (entityId: string) => string;
-  apply: (tx: Prisma.TransactionClient, entityId: string, approved: boolean) => Promise<void>;
+  apply: (tx: Prisma.TransactionClient, entityId: string, approved: boolean, actorId: string) => Promise<void>;
 };
 
 const HANDLERS: Record<string, Handler> = {
   "invoice.issue": {
     permission: "finance.approve",
     href: () => "/approvals",
-    async apply(tx, entityId, approved) {
+    async apply(tx, entityId, approved, actorId) {
       const now = new Date();
+      const invoice = await tx.invoice.findUniqueOrThrow({ where: { id: entityId }, select: { dueAt: true } });
+      const setting = await tx.companySetting.findUnique({ where: { key: "paymentTermsDays" } });
+      const termsDays = setting ? Number.parseInt(setting.value, 10) : DEFAULT_PAYMENT_TERMS_DAYS;
       const data = approved
-        ? { status: "ISSUED" as const, issuedAt: now, dueAt: new Date(now.getTime() + PAYMENT_TERMS_DAYS * 86400000) }
+        ? { status: "ISSUED" as const, issuedAt: now, dueAt: invoice.dueAt ?? new Date(now.getTime() + termsDays * 86400000) }
         : { status: "DRAFT" as const };
-      // Posting the receivable journal joins this step in Phase 4.
       const updated = await tx.invoice.updateMany({ where: { id: entityId, status: "PENDING_APPROVAL" }, data });
       if (updated.count !== 1) throw conflict("This invoice is no longer waiting for approval");
+      // In the same transaction: an invoice is only issued if its journal posts.
+      if (approved) await postInvoiceIssue(tx, entityId, { date: now, actorId });
     },
   },
 };
@@ -70,7 +73,7 @@ export async function decideApproval(db: PrismaClient, actor: AuthUser, id: stri
       data: { status: input.approved ? "APPROVED" : "REJECTED", decidedBy: actor.id, decidedAt: new Date(), decisionNote: input.note?.trim() || null },
     });
     if (claimed.count !== 1) throw conflict("This request has already been decided");
-    await handler.apply(tx, request.entityId, input.approved);
+    await handler.apply(tx, request.entityId, input.approved, actor.id);
     await audit(tx, { actorId: actor.id, action: `approval.${input.approved ? "approve" : "reject"}`, entity: request.entityType, entityId: request.entityId, meta: { approvalId: id, action: request.action } });
     await notify(tx, {
       userId: request.requestedBy,
@@ -91,18 +94,3 @@ export async function listApprovals(db: PrismaClient, status?: "PENDING" | "APPR
   });
 }
 
-/** Sends a rejected invoice back for approval. */
-export async function resubmitInvoice(db: PrismaClient, actor: AuthUser, invoiceId: string) {
-  const invoice = await db.invoice.findUnique({ where: { id: invoiceId }, include: { organisation: { select: { name: true } } } });
-  if (!invoice) throw notFound("Invoice not found");
-  await db.$transaction(async (tx) => {
-    const moved = await tx.invoice.updateMany({ where: { id: invoiceId, status: "DRAFT" }, data: { status: "PENDING_APPROVAL" } });
-    if (moved.count !== 1) throw conflict("Only a draft invoice can be submitted for approval");
-    await requestApproval(tx, {
-      action: "invoice.issue", entityType: "Invoice", entityId: invoiceId, requestedBy: actor.id,
-      summary: `Issue invoice ${invoice.number} to ${invoice.organisation.name} for ${formatMoney(invoice.total.toFixed(2), invoice.currency)}.`,
-      payload: { number: invoice.number, total: invoice.total.toFixed(2), currency: invoice.currency, organisation: invoice.organisation.name },
-    });
-    await audit(tx, { actorId: actor.id, action: "invoice.submit", entity: "Invoice", entityId: invoiceId });
-  });
-}

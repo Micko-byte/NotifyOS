@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Notify OS API
-  version: 0.4.0
+  version: 0.5.0
   description: >
     Internal API for Notify OS. Every route except those marked public requires a signed-in session (Auth.js session
     cookie). Permissions are checked on the server against the caller's database roles on every request. Successful
@@ -633,6 +633,485 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         "422": { $ref: "#/components/responses/Invalid" }
+  /accounts:
+    get:
+      summary: "Chart of accounts"
+      description: "Requires finance.read."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Add an account"
+      description: "Requires finance.write."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "code, name, type, isCash, cashFlowCategory" } } } }
+      responses:
+        "201": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /accounts/{id}:
+    patch:
+      summary: "Rename, deactivate or reclassify an account. Code and type stay fixed"
+      description: "Requires finance.write."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "name, active, cashFlowCategory" } } } }
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /journals:
+    get:
+      summary: "List journals"
+      description: "Requires finance.read."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Create a draft manual journal, in KES"
+      description: "Requires finance.write."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "date, description, lines[accountId, debit, credit, memo]" } } } }
+      responses:
+        "201": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /journals/{id}:
+    get:
+      summary: "Get a journal with its lines"
+      description: "Requires finance.read."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      summary: "Replace a draft journal. Posted journals are refused"
+      description: "Requires finance.write."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "date, description, lines" } } } }
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    delete:
+      summary: "Delete a draft journal. Posted journals are refused"
+      description: "Requires finance.write."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "204": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /journals/{id}/post:
+    post:
+      summary: "Post a draft. It must balance and its period must be open. Posted journals are immutable"
+      description: "Requires finance.write."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /journals/{id}/reverse:
+    post:
+      summary: "Reverse a posted manual journal with a new swapped journal"
+      description: "Requires finance.write."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "reason, date" } } } }
+      responses:
+        "201": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /periods:
+    get:
+      summary: "List accounting periods"
+      description: "Requires finance.read."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Open the calendar month containing a date"
+      description: "Requires finance.approve."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "date" } } } }
+      responses:
+        "201": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /periods/{id}/lock:
+    post:
+      summary: "Lock or unlock a period. Unlocking needs a reason"
+      description: "Requires finance.approve."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "locked, reason" } } } }
+      responses:
+        "204": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /invoices:
+    get:
+      summary: "List invoices with paid and balance"
+      description: "Requires finance.read."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Create a draft invoice; totals are calculated on the server"
+      description: "Requires finance.write."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "organisationId, currency, dueAt, items[description, quantity, unitPrice, discount, taxCode]" } } } }
+      responses:
+        "201": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /invoices/{id}:
+    get:
+      summary: "Get an invoice with lines and payments"
+      description: "Requires finance.read."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      summary: "Replace a draft invoice's lines"
+      description: "Requires finance.write."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "dueAt, items" } } } }
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /invoices/{id}/void:
+    post:
+      summary: "Void an invoice. An issued one is reversed in the ledger; payments must be reversed first"
+      description: "Requires finance.write."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "reason, date" } } } }
+      responses:
+        "204": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /payments:
+    get:
+      summary: "List payments"
+      description: "Requires finance.read."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Record a payment against an issued invoice and post it. Overpayment is refused"
+      description: "Requires finance.write."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "invoiceId, amount (string), date, bankAccountId, providerRef, notes" } } } }
+      responses:
+        "201": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /payments/{id}/reverse:
+    post:
+      summary: "Reverse a payment in the ledger and restore the invoice balance"
+      description: "Requires finance.write."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "reason, date" } } } }
+      responses:
+        "204": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /vendors:
+    get:
+      summary: "List vendors"
+      description: "Requires finance.read."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Add a vendor"
+      description: "Requires finance.write."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "name, email, phone, taxPin, notes" } } } }
+      responses:
+        "201": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /vendors/{id}:
+    patch:
+      summary: "Update a vendor"
+      description: "Requires finance.write."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "Any vendor field" } } } }
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    delete:
+      summary: "Archive a vendor"
+      description: "Requires finance.write."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "204": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /expenses:
+    get:
+      summary: "List expenses"
+      description: "Requires finance.read."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Record an expense and post it. Without paidFromAccountId it credits accounts payable"
+      description: "Requires finance.write."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "vendorId, accountId, date, description, amount (excluding tax), currency, taxCode, paidFromAccountId" } } } }
+      responses:
+        "201": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /expenses/{id}/pay:
+    post:
+      summary: "Pay an unpaid expense and post it"
+      description: "Requires finance.write."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "date, paidFromAccountId" } } } }
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /expenses/{id}/void:
+    post:
+      summary: "Void an expense by reversing its journals"
+      description: "Requires finance.write."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "reason, date" } } } }
+      responses:
+        "204": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /exchange-rates:
+    get:
+      summary: "List exchange rates to KES"
+      description: "Requires finance.read."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Set a currency's rate from a date"
+      description: "Requires finance.write."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "currency, effectiveDate, rate" } } } }
+      responses:
+        "201": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /tax-rates:
+    get:
+      summary: "List tax rates"
+      description: "Requires finance.read."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Add a tax rate"
+      description: "Requires finance.approve."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "code, name, rate (0.16 means 16%), isDefault" } } } }
+      responses:
+        "201": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /tax-rates/{code}:
+    patch:
+      summary: "Change a tax rate. Existing documents keep the rate they used"
+      description: "Requires finance.approve."
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "name, rate, isDefault, active" } } } }
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /finance/settings:
+    get:
+      summary: "Finance settings"
+      description: "Requires finance.read."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      summary: "Change finance settings"
+      description: "Requires finance.approve."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "paymentTermsDays" } } } }
+      responses:
+        "204": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /budgets:
+    get:
+      summary: "List budgets"
+      description: "Requires finance.read."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Create a budget on revenue and expense accounts"
+      description: "Requires finance.write."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "name, periodStart, periodEnd, lines[accountId, amount]" } } } }
+      responses:
+        "201": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /budgets/{id}:
+    get:
+      summary: "Budget against posted actuals"
+      description: "Requires finance.read."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      summary: "Delete a budget"
+      description: "Requires finance.write."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "204": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /bank/statements:
+    post:
+      summary: "Import a CSV bank statement: date, description, amount, reference. All or nothing, and duplicates are skipped"
+      description: "Requires finance.write."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "accountId, csv" } } } }
+      responses:
+        "201": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /bank/reconciliation:
+    get:
+      summary: "Statement lines, outstanding ledger lines and suggested matches for an account"
+      description: "Requires finance.read."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /bank/matches:
+    post:
+      summary: "Match a statement line to a posted journal line of equal amount"
+      description: "Requires finance.write."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "statementLineId, journalLineId" } } } }
+      responses:
+        "201": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /bank/matches/{id}:
+    delete:
+      summary: "Remove a match"
+      description: "Requires finance.write."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "204": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /reports/trial-balance:
+    get:
+      summary: "Trial balance to a date, from posted journals, in KES"
+      description: "Requires finance.read."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /reports/profit-and-loss:
+    get:
+      summary: "Profit and loss for a period, from posted journals, in KES"
+      description: "Requires finance.read."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /reports/balance-sheet:
+    get:
+      summary: "Balance sheet at a date, from posted journals, in KES"
+      description: "Requires finance.read."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /reports/cash-flow:
+    get:
+      summary: "Direct-method cash flow for a period, from posted journals, in KES"
+      description: "Requires finance.read."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /audit-logs:
     get:
       summary: Read audit logs

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { companyKey, domainKey, phoneKey } from "../../packages/services/src/crm";
 import { currentQuarter } from "../../packages/services/src/sales";
-import { formatMoney } from "../../src/lib/format";
+import { formatMoney, formatRate } from "../../src/lib/format";
 
 describe("duplicate keys", () => {
   it("treats common company name variations as the same", () => {
@@ -37,6 +37,19 @@ describe("money formatting", () => {
     expect(formatMoney("-1000.25", "KES")).toBe("-KES 1,000.25");
     // A float would lose the last digits of this value.
     expect(formatMoney("9007199254740993.99", "KES")).toBe("KES 9,007,199,254,740,993.99");
+  });
+});
+
+describe("rate formatting", () => {
+  it("shows a fraction as a percentage without float rounding", () => {
+    expect(formatRate("0.16")).toBe("16%");
+    expect(formatRate("0.1600")).toBe("16%");
+    expect(formatRate("0.07")).toBe("7%");
+    expect(formatRate("0.075")).toBe("7.5%");
+    expect(formatRate("0")).toBe("0%");
+    expect(formatRate("1")).toBe("100%");
+    expect(formatRate("0.1234")).toBe("12.34%");
+    // 0.07 * 100 is 7.000000000000001 in floats.
   });
 });
 

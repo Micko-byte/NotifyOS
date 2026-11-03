@@ -20,10 +20,10 @@ Moving a deal to `WON` (`moveOpportunity`) runs one transaction. Either all of t
 
 - **Two permissions:** `approvals.decide` plus the action's own permission, such as `finance.approve` for `invoice.issue`.
 - **Four-eyes:** the requester can never decide their own request. **This applies to Super Admins too**, so a single-person company cannot issue an invoice until a second approver exists. To relax this, change the one check in `decideApproval`.
-- **Rejecting** needs a reason and returns the invoice to `DRAFT`, from where someone with `finance.write` can resubmit it.
+- **Rejecting** needs a reason and returns the invoice to `DRAFT`, where someone with `finance.write` can edit and resubmit it.
 - **One pending request per record** is enforced by a partial unique index in the database, not just in code.
 
-**Not done until Phase 4:** approving sets the invoice to `ISSUED` but posts no journal, so issued invoices do not appear in financial reports yet. Phase 4 must post the receivable journal in `HANDLERS["invoice.issue"].apply`, and post one for any invoice issued before that. Payment terms are a fixed 30 days until company settings exist.
+Approving sets the invoice to `ISSUED` and posts its journal in the same transaction. See [finance](finance.md). The due date is the one on the invoice, otherwise the payment terms in Finance settings.
 
 ## Duplicate detection
 Checks run when a record is created or edited. A likely duplicate returns `409 duplicate` with its matches, and the form offers "Create anyway". Overrides are recorded in the audit log.
@@ -43,7 +43,7 @@ The Duplicates page lists existing records that share a key. **Merging is not bu
 - API amounts are strings, validated by `schemas.ts`. A JSON number is rejected.
 - Calculations use `Decimal`. Totals are always worked out on the server with `invoiceTotals`.
 - `formatMoney` formats the decimal string directly, so display never passes through a float.
-- Currencies are reported separately. There is no conversion until exchange rates arrive in Phase 4.
+- The sales forecast reports each currency separately, without conversion. The ledger converts to KES; see [finance](finance.md).
 
 ## Forecast
 For each currency: open pipeline, weighted (value x probability), won this calendar quarter, projected (won + weighted) and progress against company-wide targets. Targets for an individual exist in the data model but are not shown in the forecast yet.

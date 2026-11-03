@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z, ZodError, type ZodTypeAny } from "zod";
+import { AccountingError } from "@services/accounting";
 import { AppError, forbidden, unauthenticated } from "@services/errors";
 import type { SessionUser } from "@services/identity";
 import type { Permission } from "@services/permissions";
@@ -71,6 +72,9 @@ export function requirePermission(user: SessionUser, permission: Permission) {
 function errorResponse(error: unknown) {
   if (error instanceof ZodError) {
     return NextResponse.json({ error: { code: "validation_failed", message: "Some fields are invalid", details: z.flattenError(error) } }, { status: 422 });
+  }
+  if (error instanceof AccountingError) {
+    return NextResponse.json({ error: { code: "accounting_rule", message: error.message } }, { status: 400 });
   }
   if (error instanceof AppError) {
     const headers: Record<string, string> = {};

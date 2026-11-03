@@ -1,9 +1,8 @@
-import { z } from "zod";
-import { resubmitInvoice } from "@services/approvals";
+import { submitInvoice } from "@services/finance";
 import * as S from "@services/schemas";
 import { secured } from "@/lib/server/api";
 import { db } from "@/lib/server/db";
 
 export const POST = secured({ permission: "finance.write", status: 204 }, async ({ user, params }) => {
-  await resubmitInvoice(db, user, S.id.parse(params.id));
+  await submitInvoice(db, user, S.id.parse(params.id));
 });

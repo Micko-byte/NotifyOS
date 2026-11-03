@@ -1,6 +1,6 @@
 {
   "name": "notify-os",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -15,7 +15,8 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
     "admin:invite": "tsx scripts/create-admin-invite.ts",
-    "test:e2e:dev": "tsx scripts/with-test-db.ts playwright test -c playwright.dev.config.ts"
+    "test:e2e:dev": "tsx scripts/with-test-db.ts playwright test -c playwright.dev.config.ts",
+    "finance:backfill": "tsx scripts/backfill-invoice-journals.ts"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",

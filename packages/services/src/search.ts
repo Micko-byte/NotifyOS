@@ -51,6 +51,20 @@ const SOURCES: Source[] = [
       return rows.map((o) => ({ type: "Deal", id: o.id, title: o.title, subtitle: o.organisation.name, href: `/sales/opportunities/${o.id}` }));
     },
   },
+  {
+    permission: "finance.read",
+    async search(db, query) {
+      const text = { contains: escapeLike(query), mode: "insensitive" as const };
+      const [invoices, vendors] = await Promise.all([
+        db.invoice.findMany({ where: { OR: [{ number: text }, { organisation: { name: text } }] }, take: 6, orderBy: { createdAt: "desc" }, select: { id: true, number: true, organisation: { select: { name: true } } } }),
+        db.vendor.findMany({ where: { archivedAt: null, name: text }, take: 6, orderBy: { name: "asc" }, select: { id: true, name: true } }),
+      ]);
+      return [
+        ...invoices.map((i) => ({ type: "Invoice", id: i.id, title: i.number, subtitle: i.organisation.name, href: `/finance/invoices/${i.id}` })),
+        ...vendors.map((v) => ({ type: "Vendor", id: v.id, title: v.name, href: "/finance/vendors" })),
+      ];
+    },
+  },
 ];
 
 export async function globalSearch(db: PrismaClient, user: AuthUser, query: string): Promise<SearchResult[]> {

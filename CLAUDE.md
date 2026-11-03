@@ -11,10 +11,11 @@ Verify each phase with `npm test`, `npx prisma migrate dev`, and Playwright befo
 6. Dashboard from posted journals only.
 7. OpenAI agents (server-side tools, autonomy levels), BullMQ workflows, voice.
 8. Integrations (Paystack/M-Pesa verified webhooks), Dockerfile, AWS IaC, OpenAPI, e2e tests.
-Done: Phases 1-3 (see docs/architecture/). Existing, tested: accounting.ts, rbac.ts, identity.ts, crm.ts, sales.ts, approvals.ts. Phases 4-8 are unbuilt.
-Phase 4 must post the receivable journal in HANDLERS["invoice.issue"].apply (approvals.ts) and post one for invoices issued before that. See docs/architecture/crm-and-sales.md.
+Done: Phases 1-4 (see docs/architecture/). Existing, tested: accounting.ts, rbac.ts, identity.ts, crm.ts, sales.ts, approvals.ts, ledger.ts, finance.ts, reports.ts, bank.ts. Phases 5-8 are unbuilt.
 
 ## Rules added so far
+- postEntry in ledger.ts is the only way to reach the ledger. Database triggers refuse any change to a posted journal; never work around them.
+- Financial figures on any screen come from reports.ts or posted journals, never from invoices or other documents.
 - API money is a validated string (schemas.ts), calculated with Decimal and displayed with formatMoney. Never pass money through a JavaScript number.
 - The person who requests an approval can never decide it, Super Admins included.
 - Colours and radii live only in src/app/theme.css; components use semantic tokens.
