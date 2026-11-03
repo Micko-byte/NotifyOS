@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Notify OS API
-  version: 0.6.0
+  version: 0.7.0
   description: >
     Internal API for Notify OS. Every route except those marked public requires a signed-in session (Auth.js session
     cookie). Permissions are checked on the server against the caller's database roles on every request. Successful
@@ -1650,6 +1650,17 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /dashboard:
+    get:
+      summary: "Executive dashboard. Financial figures come from posted journals only, in KES"
+      description: "Requires dashboard.read. Each section is included only if the caller can read that module; others are null."
+      parameters:
+        - { name: period, in: query, schema: { type: string, enum: [month, quarter, year, last12], default: year } }
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/Invalid" }
   /audit-logs:
     get:

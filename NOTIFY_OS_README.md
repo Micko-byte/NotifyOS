@@ -1,6 +1,6 @@
-# Notify OS (0.6.0, Phases 1-5 of 8) — Notify Labs Limited
+# Notify OS (0.7.0, Phases 1-6 of 8) — Notify Labs Limited
 
-**Status: everything except the dashboard, AI agents, workflows, voice, payment integrations and deployment. This is not yet the complete product; modules from later phases show "Not built yet".** See the build plan in `CLAUDE.md`.
+**Status: everything except AI agents, workflows, voice, payment integrations and deployment. This is not yet the complete product; modules from later phases show "Not built yet".** See the build plan in `CLAUDE.md`.
 
 ## What works
 - Next.js 16 app with invitation-only sign-in: email and password (Argon2id), optional authenticator MFA, Google OAuth.
@@ -16,11 +16,12 @@
 - Marketing campaigns and a content calendar; partners, agreements and follow-ups.
 - People: restricted HR records with encrypted sensitive fields, and leave.
 - Documents: secure upload, versions, role-based access, an approved-for-AI flag, and search with citations.
+- An executive dashboard with every financial figure computed from posted journals, limited by role.
 
-Details: [identity and security](docs/architecture/identity-and-security.md), [interface shell](docs/architecture/ui-shell.md), [CRM and sales](docs/architecture/crm-and-sales.md), [finance](docs/architecture/finance.md), [projects, people and documents](docs/architecture/projects-people-documents.md), [data protection](docs/security/data-protection.md), [database](docs/architecture/database.md), [OpenAPI](docs/api/openapi.yaml).
+Details: [identity and security](docs/architecture/identity-and-security.md), [interface shell](docs/architecture/ui-shell.md), [CRM and sales](docs/architecture/crm-and-sales.md), [finance](docs/architecture/finance.md), [projects, people and documents](docs/architecture/projects-people-documents.md), [dashboard](docs/architecture/dashboard.md), [data protection](docs/security/data-protection.md), [database](docs/architecture/database.md), [OpenAPI](docs/api/openapi.yaml).
 
 ## Not built yet
-Phases 6 to 8: dashboard, AI agents, workflows, voice, payment integrations, Docker and AWS.
+Phases 7 and 8: AI agents, workflows, voice, payment integrations, Docker and AWS.
 
 ## Setup
 ```

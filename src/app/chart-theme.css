@@ -1,0 +1,9 @@
+/*
+ * Colours for data on charts, separate from the brand so a chart stays readable under any theme. A brand palette can be
+ * greyscale, but two series need hues people can tell apart. These pass the colour-blindness and contrast checks.
+ * Text on charts uses the normal text tokens, never these.
+ */
+:root {
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+}

@@ -11,7 +11,7 @@ Verify each phase with `npm test`, `npx prisma migrate dev`, and Playwright befo
 6. Dashboard from posted journals only.
 7. OpenAI agents (server-side tools, autonomy levels), BullMQ workflows, voice.
 8. Integrations (Paystack/M-Pesa verified webhooks), Dockerfile, AWS IaC, OpenAPI, e2e tests.
-Done: Phases 1-5 (see docs/architecture/). Existing, tested: accounting.ts, rbac.ts, identity.ts, crm.ts, sales.ts, approvals.ts, ledger.ts, finance.ts, reports.ts, bank.ts, projects.ts, marketing.ts, partnerships.ts, people.ts, documents.ts. Phases 6-8 are unbuilt.
+Done: Phases 1-6 (see docs/architecture/). Existing, tested: accounting.ts, rbac.ts, identity.ts, crm.ts, sales.ts, approvals.ts, ledger.ts, finance.ts, reports.ts, bank.ts, projects.ts, marketing.ts, partnerships.ts, people.ts, documents.ts, dashboard.ts. Phases 7-8 are unbuilt.
 
 ## Rules added so far
 - HR data: every people.ts function checks an hr.* permission itself. Agents get no hr.* permission and HR documents are never approved for AI or embedded.
@@ -21,7 +21,7 @@ Done: Phases 1-5 (see docs/architecture/). Existing, tested: accounting.ts, rbac
 - Financial figures on any screen come from reports.ts or posted journals, never from invoices or other documents.
 - API money is a validated string (schemas.ts), calculated with Decimal and displayed with formatMoney. Never pass money through a JavaScript number.
 - The person who requests an approval can never decide it, Super Admins included.
-- Colours and radii live only in src/app/theme.css; components use semantic tokens.
+- Colours and radii live only in src/app/theme.css; components use semantic tokens. Colours for chart data are the exception, in src/app/chart-theme.css, so charts stay readable under any brand.
 - To build a module, add its page and set built: true in src/lib/navigation.ts. Unbuilt modules show "Not built yet", never sample data.
 - Run `npm run test:e2e:dev` as well as `npm run test:e2e`: Strict Mode bugs only appear in dev.
 - Build every /api/v1 handler with secured() or publicRoute() from src/lib/server/api.ts; a test fails otherwise. New routes also go in docs/api/openapi.yaml.

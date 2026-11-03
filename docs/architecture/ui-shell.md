@@ -5,6 +5,8 @@
 
 shadcn/ui components live in `src/components/ui` and are generated, so prefer changing tokens over editing them. Notify's own helpers are in `src/components/forms.tsx` and `src/components/shell`.
 
+Chart data colours are in `src/app/chart-theme.css`, apart from the brand, because series need hues people can tell apart under any theme.
+
 ## Navigation
 `src/lib/navigation.ts` lists every module with its permission, phase and whether it is built. The layout computes the visible keys on the server from the user's database roles and passes them to the sidebar, search and home page.
 

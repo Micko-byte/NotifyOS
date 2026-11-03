@@ -67,7 +67,10 @@ test.describe.serial("invitation-only sign-in", () => {
     await expect(page.getByRole("heading", { name: "Welcome, Root Admin" })).toBeVisible();
     await page.locator('[data-sidebar="sidebar"]').getByRole("link", { name: "Users" }).click();
     await page.getByLabel("Email").fill(STAFF.email);
-    await page.getByRole("form", { name: "Invite a user" }).getByLabel("TEAM_MEMBER").check();
+    // A click before the page has hydrated does nothing, so retry until it takes effect.
+    await expect(async () => {
+      await page.getByRole("form", { name: "Invite a user" }).getByLabel("TEAM_MEMBER").check({ timeout: 3000 });
+    }).toPass({ timeout: 60000 });
     await page.getByRole("button", { name: "Create invitation" }).click();
     staffLink = (await page.getByTestId("invite-link").textContent()) ?? "";
     expect(staffLink).toContain("/invite#token=");

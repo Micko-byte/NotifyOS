@@ -26,9 +26,8 @@ export const NAV_GROUPS = ["Overview", "Business", "Organisation", "System"] as 
 export const NAV_ITEMS: NavItem[] = [
   { key: "home", label: "Home", href: "/", icon: Home, group: "Overview", permission: "authenticated", phase: 2, built: true,
     description: "Your starting point and the modules your role can open.", planned: [] },
-  { key: "dashboard", label: "Executive Dashboard", href: "/dashboard", icon: LayoutDashboard, group: "Overview", permission: "dashboard.read", phase: 6, built: false,
-    description: "Company performance at a glance, with every financial figure computed from posted journals.",
-    planned: ["Revenue, expenses and cash from posted journals", "Sales pipeline and forecast", "Project health", "Items waiting for your approval"] },
+  { key: "dashboard", label: "Executive Dashboard", href: "/dashboard", icon: LayoutDashboard, group: "Overview", permission: "dashboard.read", phase: 6, built: true,
+    description: "Company performance at a glance, with every financial figure computed from posted journals.", planned: [] },
   { key: "ai", label: "AI Command Centre", href: "/ai", icon: Bot, group: "Overview", permission: "agents.use", phase: 7, built: false,
     description: "Ask the Notify agents for briefings and actions, within your own permissions.",
     planned: ["Executive, Finance, CRM, Sales, Project, Marketing, Partnerships, HR and Operations agents", "Run history, usage and cost", "Approval for external or financial actions", "Voice with spoken replies"] },
