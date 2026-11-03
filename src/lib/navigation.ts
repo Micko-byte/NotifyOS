@@ -1,5 +1,5 @@
 import {
-  Bot, Briefcase, Building2, ClipboardList, FileText, FolderKanban, Handshake, Home, KeyRound, LayoutDashboard, Megaphone, Palette,
+  BadgeCheck, Bot, Briefcase, Building2, ClipboardList, FileText, FolderKanban, Handshake, Home, KeyRound, LayoutDashboard, Megaphone, Palette,
   Plug, ScrollText, Settings, UsersRound, Wallet, Workflow, type LucideIcon,
 } from "lucide-react";
 import { hasPermission, type AuthUser } from "@services/rbac";
@@ -33,12 +33,13 @@ export const NAV_ITEMS: NavItem[] = [
     description: "Ask the Notify agents for briefings and actions, within your own permissions.",
     planned: ["Executive, Finance, CRM, Sales, Project, Marketing, Partnerships, HR and Operations agents", "Run history, usage and cost", "Approval for external or financial actions", "Voice with spoken replies"] },
 
-  { key: "crm", label: "CRM", href: "/crm", icon: Building2, group: "Business", permission: "crm.read", phase: 3, built: false,
-    description: "Organisations, contacts, leads and activities.",
-    planned: ["Organisations and contacts", "Leads and activities", "Duplicate detection", "Pipeline view"] },
-  { key: "sales", label: "Sales", href: "/sales", icon: Briefcase, group: "Business", permission: "sales.read", phase: 3, built: false,
-    description: "Move deals from first contact to signed work.",
-    planned: ["Kanban pipeline", "Proposals and quotations", "Targets and forecasts", "A won deal activates the client and creates a project and a draft invoice for approval"] },
+  { key: "approvals", label: "Approvals", href: "/approvals", icon: BadgeCheck, group: "Overview", permission: "approvals.decide", phase: 3, built: true,
+    description: "Decisions waiting for you, such as issuing an invoice.", planned: [] },
+
+  { key: "crm", label: "CRM", href: "/crm", icon: Building2, group: "Business", permission: "crm.read", phase: 3, built: true,
+    description: "Organisations, contacts, leads and activities.", planned: [] },
+  { key: "sales", label: "Sales", href: "/sales", icon: Briefcase, group: "Business", permission: "sales.read", phase: 3, built: true,
+    description: "Move deals from first contact to signed work.", planned: [] },
   { key: "finance", label: "Finance", href: "/finance", icon: Wallet, group: "Business", permission: "finance.read", phase: 4, built: false,
     description: "Double-entry accounting with immutable posted journals.",
     planned: ["Chart of accounts, journals, reversals and period locking", "Invoices, payments, expenses and vendors", "Bank reconciliation, budgets, multi-currency (KES default) and configurable tax", "Trial balance, P&L, balance sheet and cash flow"] },

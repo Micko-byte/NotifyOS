@@ -24,6 +24,33 @@ const SOURCES: Source[] = [
       return users.map((u) => ({ type: "User", id: u.id, title: u.name ?? u.email, subtitle: u.email, href: "/admin/users" }));
     },
   },
+  {
+    permission: "crm.read",
+    async search(db, query) {
+      const contains = escapeLike(query);
+      const text = { contains, mode: "insensitive" as const };
+      const [organisations, contacts, leads] = await Promise.all([
+        db.organisation.findMany({ where: { archivedAt: null, OR: [{ name: text }, { domain: text }] }, take: 6, orderBy: { name: "asc" }, select: { id: true, name: true, domain: true } }),
+        db.contact.findMany({ where: { archivedAt: null, OR: [{ name: text }, { email: text }] }, take: 6, orderBy: { name: "asc" }, select: { id: true, name: true, email: true, organisationId: true } }),
+        db.lead.findMany({ where: { archivedAt: null, OR: [{ name: text }, { company: text }, { email: text }] }, take: 6, orderBy: { name: "asc" }, select: { id: true, name: true, company: true } }),
+      ]);
+      return [
+        ...organisations.map((o) => ({ type: "Organisation", id: o.id, title: o.name, subtitle: o.domain ?? undefined, href: `/crm/organisations/${o.id}` })),
+        ...contacts.map((c) => ({ type: "Contact", id: c.id, title: c.name, subtitle: c.email ?? undefined, href: `/crm/organisations/${c.organisationId}` })),
+        ...leads.map((l) => ({ type: "Lead", id: l.id, title: l.name, subtitle: l.company ?? undefined, href: `/crm/leads?q=${encodeURIComponent(l.name)}` })),
+      ];
+    },
+  },
+  {
+    permission: "sales.read",
+    async search(db, query) {
+      const rows = await db.opportunity.findMany({
+        where: { title: { contains: escapeLike(query), mode: "insensitive" } }, take: 6, orderBy: { updatedAt: "desc" },
+        select: { id: true, title: true, organisation: { select: { name: true } } },
+      });
+      return rows.map((o) => ({ type: "Deal", id: o.id, title: o.title, subtitle: o.organisation.name, href: `/sales/opportunities/${o.id}` }));
+    },
+  },
 ];
 
 export async function globalSearch(db: PrismaClient, user: AuthUser, query: string): Promise<SearchResult[]> {

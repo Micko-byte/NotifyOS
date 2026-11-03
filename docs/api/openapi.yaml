@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Notify OS API
-  version: 0.3.0
+  version: 0.4.0
   description: >
     Internal API for Notify OS. Every route except those marked public requires a signed-in session (Auth.js session
     cookie). Permissions are checked on the server against the caller's database roles on every request. Successful
@@ -272,6 +272,367 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/RateLimited" }
+  /organisations:
+    get:
+      summary: "List organisations"
+      description: "Requires crm.read."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Create an organisation; 409 with matches if it looks like a duplicate, unless allowDuplicate is true"
+      description: "Requires crm.write."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "name, domain, phone, industry, address, notes, ownerId, allowDuplicate" } } } }
+      responses:
+        "201": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /organisations/{id}:
+    get:
+      summary: "Get an organisation with its contacts, deals and activities"
+      description: "Requires crm.read."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      summary: "Update an organisation"
+      description: "Requires crm.write."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "Any organisation field" } } } }
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    delete:
+      summary: "Archive an organisation with no open deals"
+      description: "Requires crm.write."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "204": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /contacts:
+    get:
+      summary: "List contacts"
+      description: "Requires crm.read."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Create a contact"
+      description: "Requires crm.write."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "organisationId, name, jobTitle, email, phone, allowDuplicate" } } } }
+      responses:
+        "201": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /contacts/{id}:
+    patch:
+      summary: "Update a contact"
+      description: "Requires crm.write."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "Any contact field" } } } }
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    delete:
+      summary: "Archive a contact"
+      description: "Requires crm.write."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "204": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /leads:
+    get:
+      summary: "List leads"
+      description: "Requires crm.read."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Create a lead"
+      description: "Requires crm.write."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "name, company, email, phone, source, notes, ownerId, allowDuplicate" } } } }
+      responses:
+        "201": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /leads/{id}:
+    patch:
+      summary: "Update a lead or its status"
+      description: "Requires crm.write."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "Any lead field, status" } } } }
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /leads/{id}/convert:
+    post:
+      summary: "Convert a lead to an organisation, contact and opportunity"
+      description: "Requires crm.write and sales.write."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "organisationId or organisationName, title, value, currency, allowDuplicate" } } } }
+      responses:
+        "201": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /activities:
+    get:
+      summary: "List activities"
+      description: "Requires crm.read."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Log an activity against a CRM record"
+      description: "Requires crm.write."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "type, subject, body, dueAt, organisationId, contactId, leadId, opportunityId" } } } }
+      responses:
+        "201": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /activities/{id}:
+    patch:
+      summary: "Complete or reopen an activity"
+      description: "Requires crm.write."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "completed" } } } }
+      responses:
+        "204": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /crm/duplicates:
+    get:
+      summary: "Check a record for duplicates, or list existing duplicates when no fields are given"
+      description: "Requires crm.read."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /opportunities:
+    get:
+      summary: "List deals for the board"
+      description: "Requires sales.read."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Create a deal"
+      description: "Requires sales.write."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "organisationId, contactId, title, value (string), currency, probability, expectedCloseDate, ownerId" } } } }
+      responses:
+        "201": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /opportunities/{id}:
+    get:
+      summary: "Get a deal with its activity, documents, project and invoice"
+      description: "Requires sales.read."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      summary: "Update an unwon deal"
+      description: "Requires sales.write."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "Any deal field" } } } }
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /opportunities/{id}/stage:
+    post:
+      summary: "Move a deal. WON activates the client and creates a project and an invoice waiting for approval, all or nothing"
+      description: "Requires sales.write."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "stage, expectedStage, lostReason (required for LOST)" } } } }
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /proposals:
+    get:
+      summary: "List proposals"
+      description: "Requires sales.read."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Create a proposal"
+      description: "Requires sales.write."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "opportunityId, title, content" } } } }
+      responses:
+        "201": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /proposals/{id}:
+    patch:
+      summary: "Edit a draft proposal or change its status"
+      description: "Requires sales.write."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "title, content, status" } } } }
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /quotations:
+    get:
+      summary: "List quotations"
+      description: "Requires sales.read."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Create a quotation; totals are calculated on the server"
+      description: "Requires sales.write."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "opportunityId, currency, validUntil, items[description, quantity, unitPrice, discount, taxCode]" } } } }
+      responses:
+        "201": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /quotations/{id}:
+    patch:
+      summary: "Change a quotation's status"
+      description: "Requires sales.write."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "status" } } } }
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+    delete:
+      summary: "Delete a draft quotation"
+      description: "Requires sales.write."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "204": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /sales/targets:
+    get:
+      summary: "List sales targets"
+      description: "Requires sales.read."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Create a sales target"
+      description: "Requires sales.write."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "name, ownerId, periodStart, periodEnd, amount, currency" } } } }
+      responses:
+        "201": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /sales/targets/{id}:
+    delete:
+      summary: "Delete a sales target"
+      description: "Requires sales.write."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "204": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /sales/forecast:
+    get:
+      summary: "Pipeline, weighted forecast, won and target per currency for the current quarter"
+      description: "Requires sales.read."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /approvals:
+    get:
+      summary: "List approval requests"
+      description: "Requires approvals.decide."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /approvals/{id}/decide:
+    post:
+      summary: "Approve or reject. The requester cannot decide their own request, and rejecting needs a note"
+      description: "Requires approvals.decide plus the permission for the action, such as finance.approve."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "approved, note" } } } }
+      responses:
+        "204": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /invoices/{id}/submit:
+    post:
+      summary: "Send a rejected draft invoice back for approval"
+      description: "Requires finance.write."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "204": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
   /audit-logs:
     get:
       summary: Read audit logs

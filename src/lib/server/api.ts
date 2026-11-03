@@ -63,9 +63,14 @@ async function parse<B extends ZodTypeAny | undefined, Q extends ZodTypeAny | un
   return { body: body as Parsed<B>, query: query as Parsed<Q> };
 }
 
+/** For a handler that needs a second permission, such as an action spanning two modules. */
+export function requirePermission(user: SessionUser, permission: Permission) {
+  if (!hasPermission(user, permission)) throw forbidden();
+}
+
 function errorResponse(error: unknown) {
   if (error instanceof ZodError) {
-    return NextResponse.json({ error: { code: "validation_failed", message: "Some fields are invalid", details: error.flatten() } }, { status: 422 });
+    return NextResponse.json({ error: { code: "validation_failed", message: "Some fields are invalid", details: z.flattenError(error) } }, { status: 422 });
   }
   if (error instanceof AppError) {
     const headers: Record<string, string> = {};

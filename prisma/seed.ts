@@ -2,11 +2,13 @@
 // set a password through an invitation; authority comes from the SUPER_ADMIN role in the DB, enforced server-side.
 import { PrismaClient } from "@prisma/client";
 import { PERMISSIONS, ROLES, ROLE_PERMISSIONS } from "../packages/services/src/permissions";
+import { seedReferenceData } from "../packages/services/src/reference-data";
 
 const prisma = new PrismaClient();
 const ADMINS = ["leemwangi250@gmail.com", "wanyagagloria43@gmail.com", "maobenigel@gmail.com"];
 
 async function main() {
+  await seedReferenceData(prisma);
   const permissionIds: Record<string, string> = {};
   for (const key of ["*", ...PERMISSIONS]) {
     permissionIds[key] = (await prisma.permission.upsert({ where: { key }, update: {}, create: { key } })).id;

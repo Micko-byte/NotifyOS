@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { PERMISSIONS, ROLES, ROLE_PERMISSIONS } from "../../packages/services/src/permissions";
+import { seedReferenceData } from "../../packages/services/src/reference-data";
 
 /** Hard stop: these helpers truncate tables, so they refuse anything but the disposable test database. */
 export function assertTestDatabase() {
@@ -13,6 +14,7 @@ export async function resetDatabase(prisma: PrismaClient) {
   assertTestDatabase();
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;
   await prisma.$executeRawUnsafe(`TRUNCATE ${tables.map((t) => `"${t.tablename}"`).join(", ")} CASCADE`);
+  await seedReferenceData(prisma);
   const ids: Record<string, string> = {};
   for (const key of ["*", ...PERMISSIONS]) ids[key] = (await prisma.permission.create({ data: { key } })).id;
   for (const name of ROLES) {

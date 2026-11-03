@@ -44,6 +44,44 @@ enum InvitationPurpose {
   PASSWORD_RESET
 }
 
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  DISQUALIFIED
+  CONVERTED
+}
+
+enum ActivityType {
+  CALL
+  EMAIL
+  MEETING
+  NOTE
+  TASK
+}
+
+enum ProposalStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REJECTED
+}
+
+enum QuotationStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REJECTED
+}
+
+enum ProjectStatus {
+  PLANNING
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  CANCELLED
+}
+
 enum OppStage {
   NEW
   QUALIFIED
@@ -54,22 +92,33 @@ enum OppStage {
 }
 
 model User {
-  id              String         @id @default(uuid()) @db.Uuid
-  email           String         @unique
-  name            String?
-  passwordHash    String? // Argon2id
-  status          UserStatus     @default(INVITED)
-  mfaSecret       String? // AES-256-GCM encrypted with ENCRYPTION_KEY
-  mfaEnabledAt    DateTime?
-  sessionVersion  Int            @default(0) // bump to invalidate every session of this user
-  lastLoginAt     DateTime?
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @default(now()) @updatedAt
-  roles           UserRole[]
-  auditLogs       AuditLog[]
-  invitations     Invitation[]   @relation("InvitationUser")
-  sentInvitations Invitation[]   @relation("InvitationSender")
-  notifications   Notification[]
+  id                 String            @id @default(uuid()) @db.Uuid
+  email              String            @unique
+  name               String?
+  passwordHash       String? // Argon2id
+  status             UserStatus        @default(INVITED)
+  mfaSecret          String? // AES-256-GCM encrypted with ENCRYPTION_KEY
+  mfaEnabledAt       DateTime?
+  sessionVersion     Int               @default(0) // bump to invalidate every session of this user
+  lastLoginAt        DateTime?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @default(now()) @updatedAt
+  roles              UserRole[]
+  auditLogs          AuditLog[]
+  invitations        Invitation[]      @relation("InvitationUser")
+  sentInvitations    Invitation[]      @relation("InvitationSender")
+  notifications      Notification[]
+  ownedOrganisations Organisation[]    @relation("OrganisationOwner")
+  ownedLeads         Lead[]            @relation("LeadOwner")
+  ownedOpportunities Opportunity[]     @relation("OpportunityOwner")
+  activities         Activity[]
+  approvalsRequested ApprovalRequest[] @relation("ApprovalRequester")
+  approvalsDecided   ApprovalRequest[] @relation("ApprovalDecider")
+  salesTargets       SalesTarget[]
+  proposals          Proposal[]
+  quotations         Quotation[]
+  invoicesCreated    Invoice[]
+  ownedProjects      Project[]
 }
 
 model Invitation {
@@ -140,43 +189,250 @@ model RolePermission {
 }
 
 model Organisation {
-  id            String        @id @default(uuid()) @db.Uuid
-  name          String
-  isClient      Boolean       @default(false)
-  createdAt     DateTime      @default(now())
-  contacts      Contact[]
-  opportunities Opportunity[]
-  invoices      Invoice[]
+  id             String        @id @default(uuid()) @db.Uuid
+  name           String
+  nameKey        String // normalised for duplicate detection
+  domain         String? // lower case, used for duplicate detection
+  phone          String?
+  phoneKey       String?
+  industry       String?
+  address        String?
+  notes          String?
+  isClient       Boolean       @default(false)
+  clientSince    DateTime?
+  ownerId        String?       @db.Uuid
+  archivedAt     DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @default(now()) @updatedAt
+  owner          User?         @relation("OrganisationOwner", fields: [ownerId], references: [id])
+  contacts       Contact[]
+  opportunities  Opportunity[]
+  invoices       Invoice[]
+  activities     Activity[]
+  projects       Project[]
+  convertedLeads Lead[]
 
   @@index([name])
+  @@index([nameKey])
+  @@index([domain])
+  @@index([phoneKey])
 }
 
 model Contact {
-  id             String       @id @default(uuid()) @db.Uuid
-  organisationId String       @db.Uuid
+  id             String        @id @default(uuid()) @db.Uuid
+  organisationId String        @db.Uuid
   name           String
-  email          String?
-  organisation   Organisation @relation(fields: [organisationId], references: [id])
+  jobTitle       String?
+  email          String? // lower case
+  phone          String?
+  phoneKey       String?
+  archivedAt     DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @default(now()) @updatedAt
+  organisation   Organisation  @relation(fields: [organisationId], references: [id])
+  activities     Activity[]
+  opportunities  Opportunity[]
+  convertedLeads Lead[]
 
   @@index([email])
+  @@index([phoneKey])
+  @@index([organisationId])
+}
+
+model Lead {
+  id                      String        @id @default(uuid()) @db.Uuid
+  name                    String
+  company                 String?
+  companyKey              String?
+  email                   String?
+  phone                   String?
+  phoneKey                String?
+  source                  String?
+  notes                   String?
+  status                  LeadStatus    @default(NEW)
+  ownerId                 String?       @db.Uuid
+  convertedOrganisationId String?       @db.Uuid
+  convertedContactId      String?       @db.Uuid
+  convertedOpportunityId  String?       @unique @db.Uuid
+  archivedAt              DateTime?
+  createdAt               DateTime      @default(now())
+  updatedAt               DateTime      @default(now()) @updatedAt
+  owner                   User?         @relation("LeadOwner", fields: [ownerId], references: [id])
+  convertedOrganisation   Organisation? @relation(fields: [convertedOrganisationId], references: [id])
+  convertedContact        Contact?      @relation(fields: [convertedContactId], references: [id])
+  convertedOpportunity    Opportunity?  @relation(fields: [convertedOpportunityId], references: [id])
+  activities              Activity[]
+
+  @@index([status])
+  @@index([email])
+  @@index([phoneKey])
+  @@index([companyKey])
+}
+
+model Activity {
+  id             String        @id @default(uuid()) @db.Uuid
+  type           ActivityType
+  subject        String
+  body           String?
+  dueAt          DateTime?
+  completedAt    DateTime?
+  organisationId String?       @db.Uuid
+  contactId      String?       @db.Uuid
+  leadId         String?       @db.Uuid
+  opportunityId  String?       @db.Uuid
+  createdById    String        @db.Uuid
+  createdAt      DateTime      @default(now())
+  createdBy      User          @relation(fields: [createdById], references: [id])
+  organisation   Organisation? @relation(fields: [organisationId], references: [id])
+  contact        Contact?      @relation(fields: [contactId], references: [id])
+  lead           Lead?         @relation(fields: [leadId], references: [id])
+  opportunity    Opportunity?  @relation(fields: [opportunityId], references: [id])
+
+  @@index([organisationId])
+  @@index([contactId])
+  @@index([leadId])
+  @@index([opportunityId])
+  @@index([dueAt])
 }
 
 model Opportunity {
-  id             String       @id @default(uuid()) @db.Uuid
-  organisationId String       @db.Uuid
-  title          String
-  stage          OppStage     @default(NEW)
-  value          Decimal      @db.Decimal(18, 2)
-  probability    Int          @default(0)
-  ownerId        String?      @db.Uuid
-  organisation   Organisation @relation(fields: [organisationId], references: [id])
+  id                String       @id @default(uuid()) @db.Uuid
+  organisationId    String       @db.Uuid
+  contactId         String?      @db.Uuid
+  title             String
+  stage             OppStage     @default(NEW)
+  value             Decimal      @db.Decimal(18, 2) // excluding tax
+  currency          String       @default("KES")
+  probability       Int          @default(10)
+  expectedCloseDate DateTime?
+  lostReason        String?
+  closedAt          DateTime?
+  ownerId           String?      @db.Uuid
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @default(now()) @updatedAt
+  organisation      Organisation @relation(fields: [organisationId], references: [id])
+  contact           Contact?     @relation(fields: [contactId], references: [id])
+  owner             User?        @relation("OpportunityOwner", fields: [ownerId], references: [id])
+  currencyRef       Currency     @relation(fields: [currency], references: [code])
+  activities        Activity[]
+  proposals         Proposal[]
+  quotations        Quotation[]
+  project           Project?
+  invoice           Invoice?
+  convertedLead     Lead?
 
   @@index([stage])
+  @@index([organisationId])
+  @@index([closedAt])
+}
+
+model Proposal {
+  id            String         @id @default(uuid()) @db.Uuid
+  opportunityId String         @db.Uuid
+  title         String
+  content       String
+  status        ProposalStatus @default(DRAFT)
+  sentAt        DateTime?
+  decidedAt     DateTime?
+  createdById   String         @db.Uuid
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @default(now()) @updatedAt
+  opportunity   Opportunity    @relation(fields: [opportunityId], references: [id])
+  createdBy     User           @relation(fields: [createdById], references: [id])
+
+  @@index([opportunityId])
+}
+
+model Quotation {
+  id            String          @id @default(uuid()) @db.Uuid
+  number        String          @unique
+  opportunityId String          @db.Uuid
+  status        QuotationStatus @default(DRAFT)
+  currency      String
+  validUntil    DateTime?
+  subtotal      Decimal         @db.Decimal(18, 2)
+  tax           Decimal         @db.Decimal(18, 2)
+  total         Decimal         @db.Decimal(18, 2)
+  sentAt        DateTime?
+  decidedAt     DateTime?
+  createdById   String          @db.Uuid
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @default(now()) @updatedAt
+  opportunity   Opportunity     @relation(fields: [opportunityId], references: [id])
+  currencyRef   Currency        @relation(fields: [currency], references: [code])
+  createdBy     User            @relation(fields: [createdById], references: [id])
+  items         QuotationItem[]
+
+  @@index([opportunityId])
+}
+
+model QuotationItem {
+  id          String    @id @default(uuid()) @db.Uuid
+  quotationId String    @db.Uuid
+  description String
+  quantity    Decimal   @db.Decimal(18, 4)
+  unitPrice   Decimal   @db.Decimal(18, 2)
+  discount    Decimal   @default(0) @db.Decimal(18, 2)
+  taxRate     Decimal   @db.Decimal(6, 4)
+  position    Int
+  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+
+  @@index([quotationId])
+}
+
+model SalesTarget {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String
+  ownerId     String?  @db.Uuid // null means a company-wide target
+  periodStart DateTime
+  periodEnd   DateTime
+  amount      Decimal  @db.Decimal(18, 2)
+  currency    String
+  createdAt   DateTime @default(now())
+  owner       User?    @relation(fields: [ownerId], references: [id])
+  currencyRef Currency @relation(fields: [currency], references: [code])
+
+  @@index([periodStart, periodEnd])
+}
+
+// Created when a deal is won. Tasks, milestones and time tracking arrive in Phase 5.
+model Project {
+  id             String        @id @default(uuid()) @db.Uuid
+  name           String
+  organisationId String        @db.Uuid
+  opportunityId  String?       @unique @db.Uuid
+  status         ProjectStatus @default(PLANNING)
+  ownerId        String?       @db.Uuid
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @default(now()) @updatedAt
+  organisation   Organisation  @relation(fields: [organisationId], references: [id])
+  opportunity    Opportunity?  @relation(fields: [opportunityId], references: [id])
+  owner          User?         @relation(fields: [ownerId], references: [id])
+
+  @@index([organisationId])
+}
+
+// Hands out gap-free document numbers such as INV-2026-00001 inside the caller's transaction.
+model DocumentCounter {
+  key  String @id
+  next Int
+}
+
+model TaxRate {
+  code      String  @id
+  name      String
+  rate      Decimal @db.Decimal(6, 4)
+  isDefault Boolean @default(false)
+  active    Boolean @default(true)
 }
 
 model Currency {
-  code String @id
-  name String
+  code          String        @id
+  name          String
+  opportunities Opportunity[]
+  quotations    Quotation[]
+  salesTargets  SalesTarget[]
+  invoices      Invoice[]
 }
 
 model Account {
@@ -222,12 +478,39 @@ model Invoice {
   id             String        @id @default(uuid()) @db.Uuid
   number         String        @unique
   organisationId String        @db.Uuid
+  opportunityId  String?       @unique @db.Uuid
   status         InvoiceStatus @default(DRAFT)
+  currency       String        @default("KES")
   subtotal       Decimal       @db.Decimal(18, 2)
   tax            Decimal       @db.Decimal(18, 2)
   total          Decimal       @db.Decimal(18, 2)
+  issuedAt       DateTime?
+  dueAt          DateTime?
+  createdById    String?       @db.Uuid
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @default(now()) @updatedAt
   organisation   Organisation  @relation(fields: [organisationId], references: [id])
+  opportunity    Opportunity?  @relation(fields: [opportunityId], references: [id])
+  currencyRef    Currency      @relation(fields: [currency], references: [code])
+  createdBy      User?         @relation(fields: [createdById], references: [id])
+  items          InvoiceItem[]
   payments       Payment[]
+
+  @@index([status])
+}
+
+model InvoiceItem {
+  id          String  @id @default(uuid()) @db.Uuid
+  invoiceId   String  @db.Uuid
+  description String
+  quantity    Decimal @db.Decimal(18, 4)
+  unitPrice   Decimal @db.Decimal(18, 2)
+  discount    Decimal @default(0) @db.Decimal(18, 2)
+  taxRate     Decimal @db.Decimal(6, 4)
+  position    Int
+  invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
 }
 
 model Payment {
@@ -260,12 +543,23 @@ model Agent {
 }
 
 model ApprovalRequest {
-  id          String         @id @default(uuid()) @db.Uuid
-  action      String
-  payload     Json
-  status      ApprovalStatus @default(PENDING)
-  requestedBy String         @db.Uuid
-  decidedBy   String?        @db.Uuid
+  id           String         @id @default(uuid()) @db.Uuid
+  action       String
+  entityType   String
+  entityId     String         @db.Uuid
+  summary      String
+  payload      Json
+  status       ApprovalStatus @default(PENDING)
+  requestedBy  String         @db.Uuid
+  decidedBy    String?        @db.Uuid
+  decisionNote String?
+  decidedAt    DateTime?
+  createdAt    DateTime       @default(now())
+  requester    User           @relation("ApprovalRequester", fields: [requestedBy], references: [id])
+  decider      User?          @relation("ApprovalDecider", fields: [decidedBy], references: [id])
+
+  @@index([status, createdAt])
+  @@index([entityType, entityId])
 }
 
 model AuditLog {
