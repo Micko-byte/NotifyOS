@@ -18,7 +18,8 @@ export default defineConfig({
     command: "npx next build && node scripts/prepare-standalone.mjs && node .next/standalone/server.js",
     env: { PORT: String(PORT), HOSTNAME: "localhost" },
     url: `http://localhost:${PORT}/api/v1/health`,
-    timeout: 300000,
+    // A production build can take several minutes on a machine short of memory.
+    timeout: 600000,
     reuseExistingServer: false,
     stdout: "ignore",
     stderr: "pipe",

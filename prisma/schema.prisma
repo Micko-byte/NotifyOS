@@ -102,6 +102,70 @@ enum ExpenseStatus {
   VOID
 }
 
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  REVIEW
+  DONE
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum CampaignStatus {
+  PLANNED
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum ContentStatus {
+  IDEA
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+}
+
+enum PartnerStatus {
+  PROSPECT
+  ACTIVE
+  PAUSED
+  ENDED
+}
+
+enum EmployeeStatus {
+  ACTIVE
+  ON_LEAVE
+  TERMINATED
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum DocumentVisibility {
+  INTERNAL
+  ROLES
+}
+
+enum ParseStatus {
+  PARSED
+  UNSUPPORTED
+  FAILED
+}
+
+enum EmbedStatus {
+  DONE
+  NOT_CONFIGURED
+  FAILED
+  NONE
+}
+
 enum OppStage {
   NEW
   QUALIFIED
@@ -147,6 +211,19 @@ model User {
   exchangeRatesAdded ExchangeRate[]
   budgetsCreated     Budget[]
   bankMatches        BankMatch[]
+  assignedTasks      Task[]             @relation("TaskAssignee")
+  createdTasks       Task[]             @relation("TaskCreator")
+  timeEntries        TimeEntry[]
+  costRates          CostRate[]
+  calendarEvents     CalendarEvent[]
+  campaigns          Campaign[]
+  contentItems       ContentItem[]
+  partners           Partner[]
+  partnerNotes       PartnerNote[]
+  employee           Employee?
+  leaveDecisions     LeaveRequest[]
+  documents          Document[]
+  documentVersions   DocumentVersion[]
 }
 
 model Invitation {
@@ -186,10 +263,11 @@ model RateLimitBucket {
 }
 
 model Role {
-  id          String           @id @default(uuid()) @db.Uuid
-  name        String           @unique
-  users       UserRole[]
-  permissions RolePermission[]
+  id             String               @id @default(uuid()) @db.Uuid
+  name           String               @unique
+  users          UserRole[]
+  permissions    RolePermission[]
+  documentAccess DocumentRoleAccess[]
 }
 
 model Permission {
@@ -290,6 +368,8 @@ model Lead {
   convertedContact        Contact?      @relation(fields: [convertedContactId], references: [id])
   convertedOpportunity    Opportunity?  @relation(fields: [convertedOpportunityId], references: [id])
   activities              Activity[]
+  campaignId              String?       @db.Uuid
+  campaign                Campaign?     @relation(fields: [campaignId], references: [id])
 
   @@index([status])
   @@index([email])
@@ -436,6 +516,15 @@ model Project {
   organisation   Organisation  @relation(fields: [organisationId], references: [id])
   opportunity    Opportunity?  @relation(fields: [opportunityId], references: [id])
   owner          User?         @relation(fields: [ownerId], references: [id])
+  description    String?
+  startDate      DateTime?
+  dueDate        DateTime?
+  budget         Decimal?      @db.Decimal(18, 2) // KES
+  tasks          Task[]
+  milestones     Milestone[]
+  timeEntries    TimeEntry[]
+  invoices       Invoice[]
+  expenses       Expense[]
 
   @@index([organisationId])
 }
@@ -568,6 +657,8 @@ model Invoice {
   createdBy      User?         @relation(fields: [createdById], references: [id])
   items          InvoiceItem[]
   payments       Payment[]
+  projectId      String?       @db.Uuid
+  project        Project?      @relation(fields: [projectId], references: [id])
 
   @@index([status])
 }
@@ -656,6 +747,10 @@ model Expense {
   paidFrom          Account?      @relation("ExpensePaidFrom", fields: [paidFromAccountId], references: [id])
   createdBy         User?         @relation(fields: [createdById], references: [id])
   currencyRef       Currency      @relation(fields: [currency], references: [code])
+  projectId         String?       @db.Uuid
+  campaignId        String?       @db.Uuid
+  project           Project?      @relation(fields: [projectId], references: [id])
+  campaign          Campaign?     @relation(fields: [campaignId], references: [id])
 
   @@index([status])
   @@index([date])
@@ -781,4 +876,302 @@ model AuditLog {
   actor     User?    @relation(fields: [actorId], references: [id])
 
   @@index([entity, entityId])
+}
+
+model Task {
+  id          String       @id @default(uuid()) @db.Uuid
+  title       String
+  description String?
+  status      TaskStatus   @default(TODO)
+  priority    TaskPriority @default(MEDIUM)
+  projectId   String?      @db.Uuid
+  milestoneId String?      @db.Uuid
+  assigneeId  String?      @db.Uuid
+  dueDate     DateTime?
+  completedAt DateTime?
+  createdById String?      @db.Uuid
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @default(now()) @updatedAt
+  project     Project?     @relation(fields: [projectId], references: [id])
+  milestone   Milestone?   @relation(fields: [milestoneId], references: [id])
+  assignee    User?        @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  createdBy   User?        @relation("TaskCreator", fields: [createdById], references: [id])
+  timeEntries TimeEntry[]
+
+  @@index([projectId, status])
+  @@index([assigneeId, status])
+  @@index([dueDate])
+}
+
+model Milestone {
+  id          String    @id @default(uuid()) @db.Uuid
+  projectId   String    @db.Uuid
+  name        String
+  dueDate     DateTime?
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  project     Project   @relation(fields: [projectId], references: [id])
+  tasks       Task[]
+
+  @@index([projectId])
+}
+
+model TimeEntry {
+  id          String   @id @default(uuid()) @db.Uuid
+  projectId   String   @db.Uuid
+  taskId      String?  @db.Uuid
+  userId      String   @db.Uuid
+  date        DateTime
+  hours       Decimal  @db.Decimal(6, 2)
+  description String?
+  createdAt   DateTime @default(now())
+  project     Project  @relation(fields: [projectId], references: [id])
+  task        Task?    @relation(fields: [taskId], references: [id])
+  user        User     @relation(fields: [userId], references: [id])
+
+  @@index([projectId])
+  @@index([userId, date])
+}
+
+// What an hour of someone's time costs the company, in KES. Used only for project profitability.
+model CostRate {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String   @db.Uuid
+  effectiveFrom DateTime
+  hourlyRate    Decimal  @db.Decimal(18, 2)
+  createdAt     DateTime @default(now())
+  user          User     @relation(fields: [userId], references: [id])
+
+  @@unique([userId, effectiveFrom])
+}
+
+model CalendarEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  title       String
+  startsAt    DateTime
+  endsAt      DateTime
+  location    String?
+  notes       String?
+  // Shared events are visible to everyone who can open the calendar. Others only to the creator.
+  shared      Boolean  @default(false)
+  createdById String   @db.Uuid
+  createdAt   DateTime @default(now())
+  createdBy   User     @relation(fields: [createdById], references: [id])
+
+  @@index([startsAt])
+}
+
+model Campaign {
+  id         String         @id @default(uuid()) @db.Uuid
+  name       String
+  channel    String?
+  status     CampaignStatus @default(PLANNED)
+  startDate  DateTime?
+  endDate    DateTime?
+  budget     Decimal?       @db.Decimal(18, 2) // KES
+  leadTarget Int?
+  goal       String?
+  ownerId    String?        @db.Uuid
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @default(now()) @updatedAt
+  owner      User?          @relation(fields: [ownerId], references: [id])
+  leads      Lead[]
+  expenses   Expense[]
+  content    ContentItem[]
+
+  @@index([status])
+}
+
+model ContentItem {
+  id          String        @id @default(uuid()) @db.Uuid
+  campaignId  String?       @db.Uuid
+  title       String
+  channel     String?
+  status      ContentStatus @default(IDEA)
+  publishDate DateTime?
+  url         String?
+  ownerId     String?       @db.Uuid
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @default(now()) @updatedAt
+  campaign    Campaign?     @relation(fields: [campaignId], references: [id])
+  owner       User?         @relation(fields: [ownerId], references: [id])
+
+  @@index([publishDate])
+}
+
+model Partner {
+  id             String             @id @default(uuid()) @db.Uuid
+  name           String
+  nameKey        String
+  type           String?
+  status         PartnerStatus      @default(PROSPECT)
+  contactName    String?
+  email          String?
+  phone          String?
+  website        String?
+  notes          String?
+  nextFollowUpAt DateTime?
+  ownerId        String?            @db.Uuid
+  archivedAt     DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @default(now()) @updatedAt
+  owner          User?              @relation(fields: [ownerId], references: [id])
+  agreements     PartnerAgreement[]
+  notesLog       PartnerNote[]
+
+  @@index([nameKey])
+  @@index([nextFollowUpAt])
+}
+
+model PartnerAgreement {
+  id             String    @id @default(uuid()) @db.Uuid
+  partnerId      String    @db.Uuid
+  title          String
+  startDate      DateTime?
+  endDate        DateTime?
+  commissionRate Decimal?  @db.Decimal(6, 4)
+  terms          String?
+  createdAt      DateTime  @default(now())
+  partner        Partner   @relation(fields: [partnerId], references: [id])
+
+  @@index([partnerId])
+  @@index([endDate])
+}
+
+model PartnerNote {
+  id          String   @id @default(uuid()) @db.Uuid
+  partnerId   String   @db.Uuid
+  body        String
+  createdById String   @db.Uuid
+  createdAt   DateTime @default(now())
+  partner     Partner  @relation(fields: [partnerId], references: [id])
+  createdBy   User     @relation(fields: [createdById], references: [id])
+
+  @@index([partnerId])
+}
+
+model Employee {
+  id             String         @id @default(uuid()) @db.Uuid
+  employeeNumber String         @unique
+  userId         String?        @unique @db.Uuid
+  fullName       String
+  workEmail      String?
+  phone          String?
+  jobTitle       String?
+  department     String?
+  employmentType String?
+  startDate      DateTime?
+  endDate        DateTime?
+  status         EmployeeStatus @default(ACTIVE)
+  // AES-256-GCM encrypted JSON: national ID, KRA PIN, statutory numbers, bank details, salary, emergency contact.
+  sensitive      String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @default(now()) @updatedAt
+  user           User?          @relation(fields: [userId], references: [id])
+  leave          LeaveRequest[]
+  documents      Document[]
+
+  @@index([status])
+}
+
+model LeaveRequest {
+  id           String      @id @default(uuid()) @db.Uuid
+  employeeId   String      @db.Uuid
+  type         String
+  startDate    DateTime
+  endDate      DateTime
+  reason       String?
+  status       LeaveStatus @default(PENDING)
+  decidedById  String?     @db.Uuid
+  decidedAt    DateTime?
+  decisionNote String?
+  createdAt    DateTime    @default(now())
+  employee     Employee    @relation(fields: [employeeId], references: [id])
+  decidedBy    User?       @relation(fields: [decidedById], references: [id])
+
+  @@index([employeeId])
+  @@index([status])
+}
+
+model Document {
+  id               String               @id @default(uuid()) @db.Uuid
+  title            String
+  description      String?
+  category         String?
+  visibility       DocumentVisibility   @default(INTERNAL)
+  // HR documents need hr.read and can never be approved for AI.
+  isHr             Boolean              @default(false)
+  employeeId       String?              @db.Uuid
+  approvedForAi    Boolean              @default(false)
+  approvedForAiAt  DateTime?
+  approvedForAiBy  String?              @db.Uuid
+  currentVersionId String?              @unique @db.Uuid
+  ownerId          String               @db.Uuid
+  archivedAt       DateTime?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @default(now()) @updatedAt
+  owner            User                 @relation(fields: [ownerId], references: [id])
+  employee         Employee?            @relation(fields: [employeeId], references: [id])
+  roleAccess       DocumentRoleAccess[]
+  versions         DocumentVersion[]    @relation("DocumentVersions")
+  currentVersion   DocumentVersion?     @relation("CurrentVersion", fields: [currentVersionId], references: [id])
+  chunks           DocumentChunk[]
+
+  @@index([archivedAt])
+  @@index([employeeId])
+}
+
+model DocumentRoleAccess {
+  documentId String   @db.Uuid
+  roleId     String   @db.Uuid
+  document   Document @relation(fields: [documentId], references: [id])
+  role       Role     @relation(fields: [roleId], references: [id])
+
+  @@id([documentId, roleId])
+}
+
+model DocumentVersion {
+  id           String          @id @default(uuid()) @db.Uuid
+  documentId   String          @db.Uuid
+  version      Int
+  filename     String
+  mimeType     String
+  size         Int
+  sha256       String
+  parseStatus  ParseStatus
+  parseError   String?
+  embedStatus  EmbedStatus     @default(NONE)
+  embedError   String?
+  uploadedById String          @db.Uuid
+  createdAt    DateTime        @default(now())
+  document     Document        @relation("DocumentVersions", fields: [documentId], references: [id])
+  uploadedBy   User            @relation(fields: [uploadedById], references: [id])
+  currentOf    Document?       @relation("CurrentVersion")
+  blob         DocumentBlob?
+  chunks       DocumentChunk[]
+
+  @@unique([documentId, version])
+}
+
+// Kept apart from the version row so listing documents never loads file contents.
+model DocumentBlob {
+  versionId String          @id @db.Uuid
+  content   Bytes
+  version   DocumentVersion @relation(fields: [versionId], references: [id])
+}
+
+model DocumentChunk {
+  id         String          @id @default(uuid()) @db.Uuid
+  documentId String          @db.Uuid
+  versionId  String          @db.Uuid
+  ordinal    Int
+  page       Int?
+  text       String
+  // Stored as an array so it works on any Postgres. Similarity is calculated in the application.
+  embedding  Float[]
+  document   Document        @relation(fields: [documentId], references: [id])
+  version    DocumentVersion @relation(fields: [versionId], references: [id])
+
+  @@unique([versionId, ordinal])
+  @@index([documentId])
 }

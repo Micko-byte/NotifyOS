@@ -163,7 +163,7 @@ export function JournalDialog({ accounts, journal }: { accounts: Option[]; journ
 type InvoiceLineState = { key: number; description: string; quantity: string; unitPrice: string; discount: string; taxCode: string };
 type InvoiceInitial = { id: string; dueAt: string | null; items: { description: string; quantity: string; unitPrice: string; discount: string; taxCode: string }[] };
 
-export function InvoiceDialog({ organisations, currencies, taxRates, invoice }: { organisations?: Option[]; currencies?: string[]; taxRates: { code: string; name: string }[]; invoice?: InvoiceInitial }) {
+export function InvoiceDialog({ organisations, currencies, taxRates, invoice, projects = [] }: { organisations?: Option[]; currencies?: string[]; taxRates: { code: string; name: string }[]; invoice?: InvoiceInitial; projects?: Option[] }) {
   const prefix = useId();
   const state = useFormState();
   const blank = { description: "", quantity: "1", unitPrice: "", discount: "", taxCode: taxRates[0]?.code ?? "" };
@@ -180,7 +180,7 @@ export function InvoiceDialog({ organisations, currencies, taxRates, invoice }: 
     return state.run(
       () => (invoice
         ? api(`/api/v1/invoices/${invoice.id}`, { method: "PUT", body: { dueAt: form.dueAt, items } })
-        : api("/api/v1/invoices", { method: "POST", body: { organisationId: form.organisationId, currency: form.currency, dueAt: form.dueAt, items } })),
+        : api("/api/v1/invoices", { method: "POST", body: { organisationId: form.organisationId, projectId: form.projectId, currency: form.currency, dueAt: form.dueAt, items } })),
       () => { if (!invoice) setLines([{ key: 0, ...blank }]); },
     );
   }
@@ -200,6 +200,7 @@ export function InvoiceDialog({ organisations, currencies, taxRates, invoice }: 
               ...(invoice ? [] : [
                 { name: "organisationId", label: "Organisation", type: "select" as const, required: true, options: organisations },
                 { name: "currency", label: "Currency", type: "select" as const, required: true, options: kesFirst(currencies ?? []) },
+                ...(projects.length > 0 ? [{ name: "projectId", label: "Project", type: "select" as const, options: projects }] : []),
               ]),
               { name: "dueAt", label: "Due date", type: "date", defaultValue: invoice ? formatDate(invoice.dueAt) : undefined, hint: "Blank uses the payment terms in Settings." },
             ]} />
@@ -248,7 +249,7 @@ export function RecordPayment({ invoiceId, balance, currency, bankAccounts }: { 
 
 // ---- Expenses and vendors --------------------------------------------------------------------------------------
 
-export function NewExpense({ accounts, bankAccounts, vendors, taxRates, currencies }: { accounts: Option[]; bankAccounts: Option[]; vendors: Option[]; taxRates: { code: string; name: string }[]; currencies: string[] }) {
+export function NewExpense({ accounts, bankAccounts, vendors, taxRates, currencies, projects = [], campaigns = [] }: { accounts: Option[]; bankAccounts: Option[]; vendors: Option[]; taxRates: { code: string; name: string }[]; currencies: string[]; projects?: Option[]; campaigns?: Option[] }) {
   return (
     <FormDialog
       trigger="New expense"
@@ -264,6 +265,8 @@ export function NewExpense({ accounts, bankAccounts, vendors, taxRates, currenci
         { name: "date", label: "Date", type: "date", required: true, defaultValue: today() },
         { name: "vendorId", label: "Vendor", type: "select", options: vendors },
         { name: "paidFromAccountId", label: "Paid from", type: "select", options: bankAccounts, blank: "Not paid yet (accounts payable)" },
+        ...(projects.length > 0 ? [{ name: "projectId", label: "Project", type: "select" as const, options: projects }] : []),
+        ...(campaigns.length > 0 ? [{ name: "campaignId", label: "Campaign", type: "select" as const, options: campaigns }] : []),
       ]}
       onSubmit={(values) => api("/api/v1/expenses", { method: "POST", body: values })}
     />
@@ -523,6 +526,24 @@ export function EditTaxRate({ rate }: { rate: { code: string; name: string; rate
         { name: "rate", label: "Rate as a fraction", type: "number", required: true, min: "0", max: "1", step: "0.0001", defaultValue: rate.rate },
       ]}
       onSubmit={(values) => api(`/api/v1/tax-rates/${rate.code}`, { method: "PATCH", body: values })}
+    />
+  );
+}
+
+export function SetCostRate({ users }: { users: Option[] }) {
+  return (
+    <FormDialog
+      trigger="Set cost rate"
+      triggerVariant="outline"
+      title="Set hourly cost"
+      description="What an hour of this person's time costs the company, used only for project profitability."
+      submitLabel="Save rate"
+      fields={[
+        { name: "userId", label: "Person", type: "select", required: true, options: users },
+        { name: "hourlyRate", label: "KES per hour", type: "number", required: true, min: "0", step: "0.01" },
+        { name: "effectiveFrom", label: "From date", type: "date", required: true, defaultValue: today(), hint: "Applies to time logged on or after this date." },
+      ]}
+      onSubmit={(values) => api("/api/v1/cost-rates", { method: "POST", body: values })}
     />
   );
 }

@@ -11,9 +11,12 @@ Verify each phase with `npm test`, `npx prisma migrate dev`, and Playwright befo
 6. Dashboard from posted journals only.
 7. OpenAI agents (server-side tools, autonomy levels), BullMQ workflows, voice.
 8. Integrations (Paystack/M-Pesa verified webhooks), Dockerfile, AWS IaC, OpenAPI, e2e tests.
-Done: Phases 1-4 (see docs/architecture/). Existing, tested: accounting.ts, rbac.ts, identity.ts, crm.ts, sales.ts, approvals.ts, ledger.ts, finance.ts, reports.ts, bank.ts. Phases 5-8 are unbuilt.
+Done: Phases 1-5 (see docs/architecture/). Existing, tested: accounting.ts, rbac.ts, identity.ts, crm.ts, sales.ts, approvals.ts, ledger.ts, finance.ts, reports.ts, bank.ts, projects.ts, marketing.ts, partnerships.ts, people.ts, documents.ts. Phases 6-8 are unbuilt.
 
 ## Rules added so far
+- HR data: every people.ts function checks an hr.* permission itself. Agents get no hr.* permission and HR documents are never approved for AI or embedded.
+- Agents read documents only through searchDocuments with forAgent: true.
+- Never list documents or their text except through documentAccessFilter in documents.ts.
 - postEntry in ledger.ts is the only way to reach the ledger. Database triggers refuse any change to a posted journal; never work around them.
 - Financial figures on any screen come from reports.ts or posted journals, never from invoices or other documents.
 - API money is a validated string (schemas.ts), calculated with Decimal and displayed with formatMoney. Never pass money through a JavaScript number.

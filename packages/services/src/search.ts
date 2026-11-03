@@ -52,6 +52,41 @@ const SOURCES: Source[] = [
     },
   },
   {
+    permission: "projects.read",
+    async search(db, query) {
+      const text = { contains: escapeLike(query), mode: "insensitive" as const };
+      const [projects, tasks] = await Promise.all([
+        db.project.findMany({ where: { name: text }, take: 6, orderBy: { updatedAt: "desc" }, select: { id: true, name: true, organisation: { select: { name: true } } } }),
+        db.task.findMany({ where: { title: text, projectId: { not: null } }, take: 6, orderBy: { updatedAt: "desc" }, select: { id: true, title: true, projectId: true, project: { select: { name: true } } } }),
+      ]);
+      return [
+        ...projects.map((p) => ({ type: "Project", id: p.id, title: p.name, subtitle: p.organisation.name, href: `/projects/${p.id}` })),
+        ...tasks.map((t) => ({ type: "Task", id: t.id, title: t.title, subtitle: t.project?.name, href: `/projects/${t.projectId}` })),
+      ];
+    },
+  },
+  {
+    permission: "marketing.read",
+    async search(db, query) {
+      const rows = await db.campaign.findMany({ where: { name: { contains: escapeLike(query), mode: "insensitive" } }, take: 6, select: { id: true, name: true } });
+      return rows.map((c) => ({ type: "Campaign", id: c.id, title: c.name, href: `/marketing/${c.id}` }));
+    },
+  },
+  {
+    permission: "partnerships.read",
+    async search(db, query) {
+      const rows = await db.partner.findMany({ where: { archivedAt: null, name: { contains: escapeLike(query), mode: "insensitive" } }, take: 6, select: { id: true, name: true } });
+      return rows.map((p) => ({ type: "Partner", id: p.id, title: p.name, href: `/partnerships/${p.id}` }));
+    },
+  },
+  {
+    permission: "hr.read",
+    async search(db, query) {
+      const rows = await db.employee.findMany({ where: { fullName: { contains: escapeLike(query), mode: "insensitive" } }, take: 6, select: { id: true, fullName: true, jobTitle: true } });
+      return rows.map((e) => ({ type: "Employee", id: e.id, title: e.fullName, subtitle: e.jobTitle ?? undefined, href: `/people/${e.id}` }));
+    },
+  },
+  {
     permission: "finance.read",
     async search(db, query) {
       const text = { contains: escapeLike(query), mode: "insensitive" as const };
@@ -69,5 +104,14 @@ const SOURCES: Source[] = [
 
 export async function globalSearch(db: PrismaClient, user: AuthUser, query: string): Promise<SearchResult[]> {
   const allowed = SOURCES.filter((source) => hasPermission(user, source.permission));
-  return (await Promise.all(allowed.map((source) => source.search(db, query)))).flat();
+  const results = (await Promise.all(allowed.map((source) => source.search(db, query)))).flat();
+  // Document titles go through the same access rule as the documents themselves.
+  if (hasPermission(user, "documents.read") || hasPermission(user, "hr.read")) {
+    const { documentAccessFilter } = await import("./documents");
+    const documents = await db.document.findMany({
+      where: { ...documentAccessFilter(user), title: { contains: escapeLike(query), mode: "insensitive" } }, take: 6, orderBy: { updatedAt: "desc" }, select: { id: true, title: true },
+    });
+    results.push(...documents.map((d) => ({ type: "Document", id: d.id, title: d.title, href: `/documents/${d.id}` })));
+  }
+  return results;
 }

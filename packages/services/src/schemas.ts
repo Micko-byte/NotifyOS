@@ -48,6 +48,7 @@ export const leadFields = {
   source: optionalText(100),
   notes: optionalText(5000),
   ownerId: optionalId,
+  campaignId: optionalId,
   allowDuplicate: z.boolean().optional(),
 };
 
@@ -69,6 +70,91 @@ export const rate = z.string().trim().regex(/^\d{1,10}(\.\d{1,8})?$/, "Enter a r
 export const taxRate = z.string().trim().regex(/^(0(\.\d{1,4})?|1(\.0{1,4})?)$/, "Enter a rate between 0 and 1, such as 0.16");
 export const date = z.coerce.date();
 export const reasonBody = z.object({ reason: requiredText(500), date: date.optional() });
+
+export const hours = z.string().trim().regex(/^\d{1,2}(\.\d{1,2})?$/, "Enter hours such as 1.5");
+export const optionalMoney = z.preprocess(blankToNull, money.nullable().optional());
+export const optionalInt = z.preprocess(blankToNull, z.coerce.number().int().min(0).max(1000000).nullable().optional());
+
+export const projectFields = {
+  name: requiredText(200),
+  organisationId: id,
+  description: optionalText(5000),
+  startDate: optionalDate,
+  dueDate: optionalDate,
+  budget: optionalMoney,
+  ownerId: optionalId,
+  status: z.enum(["PLANNING", "ACTIVE", "ON_HOLD", "COMPLETED", "CANCELLED"]).optional(),
+};
+
+export const taskFields = {
+  title: requiredText(200),
+  description: optionalText(5000),
+  projectId: optionalId,
+  milestoneId: optionalId,
+  assigneeId: optionalId,
+  priority: z.enum(["LOW", "MEDIUM", "HIGH"]).optional(),
+  dueDate: optionalDate,
+  status: z.enum(["TODO", "IN_PROGRESS", "REVIEW", "DONE"]).optional(),
+};
+
+export const campaignFields = {
+  name: requiredText(200),
+  channel: optionalText(80),
+  status: z.enum(["PLANNED", "ACTIVE", "COMPLETED", "CANCELLED"]).optional(),
+  startDate: optionalDate,
+  endDate: optionalDate,
+  budget: optionalMoney,
+  leadTarget: optionalInt,
+  goal: optionalText(2000),
+  ownerId: optionalId,
+};
+
+export const contentFields = {
+  title: requiredText(200),
+  campaignId: optionalId,
+  channel: optionalText(80),
+  status: z.enum(["IDEA", "DRAFT", "SCHEDULED", "PUBLISHED"]).optional(),
+  publishDate: optionalDate,
+  url: z.preprocess(blankToNull, z.string().trim().url("Enter a full address").max(500).nullable().optional()),
+  ownerId: optionalId,
+};
+
+export const partnerFields = {
+  name: requiredText(200),
+  type: optionalText(80),
+  status: z.enum(["PROSPECT", "ACTIVE", "PAUSED", "ENDED"]).optional(),
+  contactName: optionalText(200),
+  email: optionalEmail,
+  phone: optionalText(40),
+  website: optionalText(300),
+  notes: optionalText(5000),
+  nextFollowUpAt: optionalDate,
+  ownerId: optionalId,
+};
+
+export const employeeFields = {
+  fullName: requiredText(200),
+  userId: optionalId,
+  workEmail: optionalEmail,
+  phone: optionalText(40),
+  jobTitle: optionalText(120),
+  department: optionalText(120),
+  employmentType: optionalText(60),
+  startDate: optionalDate,
+  endDate: optionalDate,
+  status: z.enum(["ACTIVE", "ON_LEAVE", "TERMINATED"]).optional(),
+};
+
+export const sensitiveFields = {
+  nationalId: optionalText(40),
+  kraPin: optionalText(40),
+  nssfNumber: optionalText(40),
+  shaNumber: optionalText(40),
+  bankName: optionalText(120),
+  bankAccount: optionalText(60),
+  salary: optionalMoney,
+  emergencyContact: optionalText(300),
+};
 
 export const documentLine = z.object({
   description: requiredText(500),

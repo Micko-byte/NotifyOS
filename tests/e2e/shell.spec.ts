@@ -46,8 +46,11 @@ test("HR is the only non-admin role that reaches People", async ({ page }) => {
 
 test("the sidebar collapses to icons and remembers it", async ({ page }) => {
   await login(page, "shell-admin@notify.test");
-  await page.getByRole("button", { name: "Toggle sidebar", exact: true }).click();
-  await expect(page.locator('[data-slot="sidebar"][data-state="collapsed"]')).toBeVisible();
+  // A click before the page has hydrated does nothing, so retry until it takes effect.
+  await expect(async () => {
+    await page.getByRole("button", { name: "Toggle sidebar", exact: true }).click();
+    await expect(page.locator('[data-slot="sidebar"][data-state="collapsed"]')).toBeVisible({ timeout: 3000 });
+  }).toPass({ timeout: 60000 });
   await page.reload();
   await expect(page.locator('[data-slot="sidebar"][data-state="collapsed"]')).toBeVisible();
   await page.getByRole("button", { name: "Toggle sidebar", exact: true }).click();

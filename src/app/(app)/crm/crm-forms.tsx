@@ -86,7 +86,7 @@ export function NewContact({ organisationId, organisations }: { organisationId?:
   );
 }
 
-export function NewLead() {
+export function NewLead({ campaigns = [] }: { campaigns?: Option[] }) {
   return (
     <FormDialog
       trigger="New lead"
@@ -97,6 +97,7 @@ export function NewLead() {
         { name: "email", label: "Email", type: "email" },
         { name: "phone", label: "Phone", type: "tel" },
         { name: "source", label: "Source", placeholder: "Referral, website, event" },
+        ...(campaigns.length > 0 ? [{ name: "campaignId", label: "Campaign", type: "select" as const, options: campaigns }] : []),
         { name: "notes", label: "Notes", type: "textarea" },
       ]}
       submitLabel="Create lead"

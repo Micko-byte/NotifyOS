@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { signIn } from "next-auth/react";
 import { Alert, Field } from "@/components/forms";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,10 @@ export function LoginForm({ googleEnabled, initialError, justSetUp }: { googleEn
   const [error, setError] = useState(initialError ? MESSAGES[initialError] ?? "Sign-in failed. Try again." : null);
   const [needsCode, setNeedsCode] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
+
+  // Before hydration the browser would submit this form itself, so the button waits for React.
+  useEffect(() => setReady(true), []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,11 +44,12 @@ export function LoginForm({ googleEnabled, initialError, justSetUp }: { googleEn
     <div className="space-y-4">
       {justSetUp && <Alert tone="info">Your password is set. You can sign in now.</Alert>}
       {error && <Alert>{error}</Alert>}
-      <form onSubmit={submit} className="space-y-3">
+      {/* POST, so that even a native submit could never put a password in the URL or server logs. */}
+      <form method="post" onSubmit={submit} className="space-y-3">
         <Field label="Email" name="email" type="email" autoComplete="username" required />
         <Field label="Password" name="password" type="password" autoComplete="current-password" required />
         {needsCode && <Field label="Authenticator code" name="totp" inputMode="numeric" autoComplete="one-time-code" autoFocus required />}
-        <Button type="submit" disabled={busy} className="w-full">{busy ? "Signing in..." : "Sign in"}</Button>
+        <Button type="submit" disabled={busy || !ready} className="w-full">{busy ? "Signing in..." : "Sign in"}</Button>
       </form>
       <Button variant="outline" className="w-full" disabled={!googleEnabled} onClick={() => signIn("google", { redirectTo: "/" })}>
         Continue with Google

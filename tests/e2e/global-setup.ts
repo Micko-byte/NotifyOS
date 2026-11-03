@@ -18,6 +18,8 @@ export default async function globalSetup() {
     await makeUser(prisma, "shell-member@notify.test", ["TEAM_MEMBER"], { passwordHash });
     await makeUser(prisma, "shell-sales@notify.test", ["BUSINESS_DEVELOPMENT"], { passwordHash });
     await makeUser(prisma, "shell-finance@notify.test", ["FINANCE"], { passwordHash });
+    await makeUser(prisma, "shell-pm@notify.test", ["PROJECT_MANAGER"], { passwordHash });
+    await makeUser(prisma, "shell-marketing@notify.test", ["MARKETING"], { passwordHash });
   } finally {
     await prisma.$disconnect();
   }

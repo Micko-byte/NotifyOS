@@ -1,6 +1,6 @@
-# Notify OS (0.5.0, Phases 1-4 of 8) — Notify Labs Limited
+# Notify OS (0.6.0, Phases 1-5 of 8) — Notify Labs Limited
 
-**Status: sign-in, permissions, the interface shell, CRM, sales and finance. This is not yet the complete product; modules from later phases show "Not built yet".** See the build plan in `CLAUDE.md`.
+**Status: everything except the dashboard, AI agents, workflows, voice, payment integrations and deployment. This is not yet the complete product; modules from later phases show "Not built yet".** See the build plan in `CLAUDE.md`.
 
 ## What works
 - Next.js 16 app with invitation-only sign-in: email and password (Argon2id), optional authenticator MFA, Google OAuth.
@@ -12,11 +12,15 @@
 - Sales: Kanban pipeline, proposals, quotations, targets and forecast.
 - Winning a deal activates the client and creates a project and an invoice that someone else must approve.
 - Finance: double-entry ledger with database-enforced immutable journals, reversals and period locking; invoices, payments, expenses and vendors; multi-currency with KES as base; configurable tax; budgets; bank reconciliation; trial balance, profit and loss, balance sheet and cash flow.
+- Projects with task boards, milestones, time tracking and profitability; tasks and a calendar.
+- Marketing campaigns and a content calendar; partners, agreements and follow-ups.
+- People: restricted HR records with encrypted sensitive fields, and leave.
+- Documents: secure upload, versions, role-based access, an approved-for-AI flag, and search with citations.
 
-Details: [identity and security](docs/architecture/identity-and-security.md), [interface shell](docs/architecture/ui-shell.md), [CRM and sales](docs/architecture/crm-and-sales.md), [finance](docs/architecture/finance.md), [database](docs/architecture/database.md), [OpenAPI](docs/api/openapi.yaml).
+Details: [identity and security](docs/architecture/identity-and-security.md), [interface shell](docs/architecture/ui-shell.md), [CRM and sales](docs/architecture/crm-and-sales.md), [finance](docs/architecture/finance.md), [projects, people and documents](docs/architecture/projects-people-documents.md), [data protection](docs/security/data-protection.md), [database](docs/architecture/database.md), [OpenAPI](docs/api/openapi.yaml).
 
 ## Not built yet
-Phases 5 to 8: projects, marketing, partnerships, HR, documents, dashboard, AI agents, workflows, voice, payment integrations, Docker and AWS.
+Phases 6 to 8: dashboard, AI agents, workflows, voice, payment integrations, Docker and AWS.
 
 ## Setup
 ```

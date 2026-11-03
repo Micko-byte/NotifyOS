@@ -186,13 +186,23 @@ describe("period locking", () => {
     await expect(reverseManualJournal(prisma, clerk, draft.id, { date: TODAY, reason: "x" })).resolves.toBeTruthy();
   });
 
-  it("holds under a race: a lock and a posting never interleave", async () => {
+  it("holds under a race: nothing posts once a lock has committed", async () => {
     const period = await ensurePeriod(prisma, TODAY);
-    const drafts = await Promise.all(Array.from({ length: 6 }, async (_, i) => createDraftJournal(prisma, clerk, { date: TODAY, description: `R${i}`, lines: [{ accountId: await account("1010"), debit: "1.00", credit: "0" }, { accountId: await account("3000"), debit: "0", credit: "1.00" }] })));
-    const results = await Promise.allSettled([...drafts.map((d) => postDraftJournal(prisma, clerk, d.id)), setPeriodLocked(prisma, approver, period.id, true)]);
-    expect(results.at(-1)!.status).toBe("fulfilled");
-    const postedAfterLock = await prisma.journalEntry.count({ where: { status: "POSTED", postedAt: { gt: (await prisma.accountingPeriod.findUniqueOrThrow({ where: { id: period.id } })).lockedAt! } } });
-    expect(postedAfterLock).toBe(0);
+    const cash = await account("1010");
+    const capital = await account("3000");
+    const posted = () => prisma.journalEntry.count({ where: { status: "POSTED" } });
+    for (let round = 0; round < 5; round++) {
+      const drafts = await Promise.all(Array.from({ length: 6 }, (_, i) => createDraftJournal(prisma, clerk, { date: TODAY, description: `R${round}-${i}`, lines: [{ accountId: cash, debit: "1.00", credit: "0" }, { accountId: capital, debit: "0", credit: "1.00" }] })));
+      // Counted the moment the lock commits. Any posting that lands later has broken the lock.
+      const atLock = setPeriodLocked(prisma, approver, period.id, true).then(posted);
+      const results = await Promise.allSettled(drafts.map((draft) => postDraftJournal(prisma, clerk, draft.id)));
+      const countAtLock = await atLock;
+      expect(await posted(), `round ${round}`).toBe(countAtLock);
+      for (const result of results) {
+        if (result.status === "rejected") expect(String(result.reason)).toMatch(/locked/);
+      }
+      await setPeriodLocked(prisma, approver, period.id, false, "Next round");
+    }
   });
 });
 

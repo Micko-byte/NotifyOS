@@ -29,7 +29,7 @@ function assertLocal(url: string) {
 function stopPostgres(dataDir: string) {
   const platform = process.platform === "win32" ? "windows" : process.platform;
   const pgCtl = path.join(process.cwd(), "node_modules", "@embedded-postgres", `${platform}-${process.arch}`, "native", "bin", "pg_ctl");
-  spawnSync(pgCtl, ["stop", "-D", dataDir, "-m", "fast", "-w"], { stdio: "ignore" });
+  spawnSync(pgCtl, ["stop", "-D", dataDir, "-m", "fast", "-w", "-t", "120"], { stdio: "ignore" });
 }
 
 async function main() {
@@ -41,7 +41,11 @@ async function main() {
   let url = process.env.TEST_DATABASE_URL;
 
   if (!url) {
-    if (await portInUse(PORT)) throw new Error(`Port ${PORT} is busy; stop the other test database first`);
+    // The previous run's server can take a while to exit on a busy machine.
+    for (let waited = 0; await portInUse(PORT); waited++) {
+      if (waited === 120) throw new Error(`Port ${PORT} is busy; stop the other test database first`);
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
     dataDir = mkdtempSync(path.join(os.tmpdir(), "notify-os-testdb-"));
     const password = randomBytes(16).toString("hex");
     pg = new EmbeddedPostgres({ databaseDir: dataDir, user: "postgres", password, port: PORT, persistent: false, onLog: () => {}, onError: () => {} });

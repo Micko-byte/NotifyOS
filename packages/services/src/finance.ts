@@ -170,14 +170,14 @@ export async function getInvoice(db: PrismaClient, id: string) {
   return { ...invoice, paid: paid.toFixed(2), balance: dec(invoice.total).minus(paid).toFixed(2) };
 }
 
-export async function createInvoice(db: PrismaClient, actor: AuthUser, input: { organisationId: string; currency?: string; dueAt?: Date | null; items: InvoiceLineInput[] }) {
+export async function createInvoice(db: PrismaClient, actor: AuthUser, input: { organisationId: string; projectId?: string | null; currency?: string; dueAt?: Date | null; items: InvoiceLineInput[] }) {
   if (!await db.organisation.findFirst({ where: { id: input.organisationId, archivedAt: null }, select: { id: true } })) throw badRequest("That organisation does not exist or is archived");
   const { lines, totals } = await priceLines(db, input.items);
   return db.$transaction(async (tx) => {
     const number = await nextDocumentNumber(tx, "INV");
     const created = await tx.invoice.create({
       data: {
-        number, organisationId: input.organisationId, currency: input.currency ?? DEFAULT_CURRENCY, dueAt: input.dueAt, createdById: actor.id,
+        number, organisationId: input.organisationId, projectId: input.projectId, currency: input.currency ?? DEFAULT_CURRENCY, dueAt: input.dueAt, createdById: actor.id,
         subtotal: totals.subtotal.toFixed(2), tax: totals.tax.toFixed(2), total: totals.total.toFixed(2), items: { create: lines },
       },
     });
@@ -357,7 +357,7 @@ export function listExpenses(db: PrismaClient) {
 
 /** Posts on creation. Amounts exclude tax. Paid from a bank account it credits the bank, otherwise accounts payable. */
 export async function createExpense(db: PrismaClient, actor: AuthUser, input: {
-  vendorId?: string | null; accountId: string; date: Date; description: string; amount: string; currency?: string; taxCode: string; paidFromAccountId?: string | null;
+  vendorId?: string | null; accountId: string; date: Date; description: string; amount: string; currency?: string; taxCode: string; paidFromAccountId?: string | null; projectId?: string | null; campaignId?: string | null;
 }) {
   const net = dec(input.amount);
   if (net.lte(0)) throw badRequest("The amount must be above zero");
@@ -387,7 +387,7 @@ export async function createExpense(db: PrismaClient, actor: AuthUser, input: {
     });
     const expense = await tx.expense.create({
       data: {
-        id: expenseId, number, vendorId: input.vendorId, accountId: input.accountId, date: input.date, description: input.description, currency, exchangeRate: rate.toString(), taxCode: input.taxCode,
+        id: expenseId, number, vendorId: input.vendorId, projectId: input.projectId, campaignId: input.campaignId, accountId: input.accountId, date: input.date, description: input.description, currency, exchangeRate: rate.toString(), taxCode: input.taxCode,
         netAmount: totals.subtotal.toFixed(2), taxAmount: totals.tax.toFixed(2), totalAmount: totals.total.toFixed(2), payableBase: payableBase.toFixed(2),
         status: input.paidFromAccountId ? "PAID" : "UNPAID", paidFromAccountId: input.paidFromAccountId, paidAt: input.paidFromAccountId ? input.date : null, journalEntryId: entry.id, createdById: actor.id,
       },

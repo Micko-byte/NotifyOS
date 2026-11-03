@@ -8,7 +8,10 @@ PostgreSQL on Supabase, through Prisma. `DATABASE_URL` is the pooled runtime con
 | Identity | User, Role, Permission, UserRole, RolePermission, Invitation, RateLimitBucket, Notification |
 | CRM | Organisation, Contact, Lead, Activity |
 | Sales | Opportunity, Proposal, Quotation, QuotationItem, SalesTarget |
-| Delivery | Project (a minimal record until Phase 5) |
+| Delivery | Project, Task, Milestone, TimeEntry, CostRate, CalendarEvent |
+| Marketing and partners | Campaign, ContentItem, Partner, PartnerAgreement, PartnerNote |
+| People | Employee, LeaveRequest |
+| Documents | Document, DocumentRoleAccess, DocumentVersion, DocumentBlob, DocumentChunk |
 | Finance | Currency, TaxRate, ExchangeRate, DocumentCounter, Invoice, InvoiceItem, Payment, Vendor, Expense, Account, AccountingPeriod, JournalEntry, JournalLine, Budget, BudgetLine, BankStatementLine, BankMatch, CompanySetting |
 | Platform | ApprovalRequest, AuditLog, WebhookEvent, Agent |
 
@@ -19,6 +22,7 @@ PostgreSQL on Supabase, through Prisma. `DATABASE_URL` is the pooled runtime con
 - Business writes and their audit rows share a transaction.
 
 ## Rules enforced by the database
+- Document text has a full-text index, created by hand in the `projects_people_documents` migration because Prisma cannot express one.
 - Each deal has at most one project and one invoice (unique `opportunityId`).
 - A record has at most one pending approval per action. This is a partial unique index created by hand in the `crm_and_sales` migration, because Prisma cannot express one.
 - Document numbers, payments per provider reference, and webhook events per provider event are all unique.

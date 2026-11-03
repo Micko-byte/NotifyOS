@@ -8,6 +8,7 @@ const query = S.pageQuery.extend({ status: z.enum(["DRAFT", "PENDING_APPROVAL", 
 
 const body = z.object({
   organisationId: S.id,
+  projectId: S.optionalId,
   currency: S.currency.optional(),
   dueAt: S.optionalDate,
   items: z.array(S.documentLine).min(1).max(100),

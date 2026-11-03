@@ -12,6 +12,8 @@ export default defineConfig({
     include: ["tests/unit/**/*.test.ts", "tests/integration/**/*.test.ts"],
     // Integration files share one database, so they must not run concurrently.
     fileParallelism: false,
-    testTimeout: 20000,
+    // Generous, because a machine short of memory can be many times slower. These limits only catch hangs.
+    testTimeout: 60000,
+    hookTimeout: 60000,
   },
 });

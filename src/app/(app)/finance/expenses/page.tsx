@@ -16,6 +16,9 @@ export default async function ExpensesPage() {
   const [accounts, vendors, taxRates, currencies] = canWrite
     ? await Promise.all([listAccounts(db, { activeOnly: true }), listVendors(db), listTaxRates(db), db.currency.findMany()])
     : [[], [], [], []];
+  const [projects, campaigns] = canWrite
+    ? await Promise.all([db.project.findMany({ orderBy: { name: "asc" }, take: 500, select: { id: true, name: true } }), db.campaign.findMany({ orderBy: { name: "asc" }, take: 500, select: { id: true, name: true } })])
+    : [[], []];
   const bankAccounts = accounts.filter((a) => a.isCash).map((a) => ({ value: a.id, label: `${a.code} ${a.name}` }));
   return (
     <>
@@ -27,6 +30,8 @@ export default async function ExpensesPage() {
             vendors={vendors.map((v) => ({ value: v.id, label: v.name }))}
             taxRates={taxRates.filter((t) => t.active).map((t) => ({ code: t.code, name: t.name }))}
             currencies={currencies.map((c) => c.code)}
+            projects={projects.map((p) => ({ value: p.id, label: p.name }))}
+            campaigns={campaigns.map((c) => ({ value: c.id, label: c.name }))}
           />
         </div>
       )}

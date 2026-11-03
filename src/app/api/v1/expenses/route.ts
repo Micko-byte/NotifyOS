@@ -13,6 +13,8 @@ const body = z.object({
   currency: S.currency.optional(),
   taxCode: z.string().trim().min(1).max(20),
   paidFromAccountId: S.optionalId,
+  projectId: S.optionalId,
+  campaignId: S.optionalId,
 });
 
 export const GET = secured({ permission: "finance.read" }, () => listExpenses(db));

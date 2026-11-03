@@ -47,6 +47,16 @@ test.describe.serial("invitation-only sign-in", () => {
     await expect(alertOn(page)).toContainText("invalid or has expired");
   });
 
+  test("a password can never reach the URL, even if the form submits before the page is ready", async ({ browser }) => {
+    // With scripts off, the page never hydrates: this is what a slow device sees before React loads.
+    const context = await browser.newContext({ baseURL: "http://localhost:3100", javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.goto("/login");
+    await expect(page.locator("form")).toHaveAttribute("method", "post");
+    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeDisabled();
+    await context.close();
+  });
+
   test("wrong password is refused with a generic message", async ({ page }) => {
     await login(page, ROOT.email, "not-the-right-password");
     await expect(alertOn(page)).toContainText("email or password is not correct");

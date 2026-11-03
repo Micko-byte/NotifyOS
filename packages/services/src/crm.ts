@@ -259,7 +259,7 @@ export async function archiveContact(db: PrismaClient, actor: AuthUser, id: stri
 // ---- Leads ---------------------------------------------------------------------------------------------------
 
 export type LeadInput = {
-  name: string; company?: string | null; email?: string | null; phone?: string | null; source?: string | null; notes?: string | null; ownerId?: string | null;
+  name: string; company?: string | null; email?: string | null; phone?: string | null; source?: string | null; notes?: string | null; ownerId?: string | null; campaignId?: string | null;
 };
 
 function leadData(input: Partial<LeadInput>) {

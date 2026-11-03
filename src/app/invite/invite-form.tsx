@@ -40,7 +40,7 @@ export function InviteForm() {
   if (token === null) return <Alert>This page needs the full link, which is hidden from the address bar once opened. Open the original link again, or ask an administrator for a new one.</Alert>;
 
   return (
-    <form onSubmit={submit} className="space-y-3">
+    <form method="post" onSubmit={submit} className="space-y-3">
       {error && <Alert>{error}</Alert>}
       <Field label="Your name" name="name" autoComplete="name" />
       <Field label="New password (at least 12 characters)" name="password" type="password" autoComplete="new-password" minLength={12} required />

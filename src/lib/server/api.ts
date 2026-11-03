@@ -99,6 +99,8 @@ function build<B extends ZodTypeAny | undefined, Q extends ZodTypeAny | undefine
       const extra = await prepare(req, ip);
       const { body, query } = await parse(req, options);
       const data = await handler({ req, body, query, params: await context.params, ip, ...extra });
+      // A handler can return its own response, such as a file download.
+      if (data instanceof Response) return data;
       if (options.status === 204) return new NextResponse(null, { status: 204 });
       return NextResponse.json({ data: data ?? null }, { status: options.status ?? 200 });
     } catch (error) {

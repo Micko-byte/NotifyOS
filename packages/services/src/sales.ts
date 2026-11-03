@@ -142,7 +142,7 @@ async function winOpportunity(db: PrismaClient, actor: AuthUser, id: string) {
     const number = await nextDocumentNumber(tx, "INV", now);
     const invoice = await tx.invoice.create({
       data: {
-        number, organisationId: opportunity.organisationId, opportunityId: id, status: "PENDING_APPROVAL", currency, createdById: actor.id,
+        number, organisationId: opportunity.organisationId, opportunityId: id, projectId: project.id, status: "PENDING_APPROVAL", currency, createdById: actor.id,
         subtotal: totals.subtotal.toFixed(2), tax: totals.tax.toFixed(2), total: totals.total.toFixed(2),
         items: { create: lines.map((line, position) => ({ ...line, position })) },
       },

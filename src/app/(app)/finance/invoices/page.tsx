@@ -17,13 +17,14 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
   const { items, total, page, pageSize } = await listInvoices(db, { q, page: Number.parseInt(params.page ?? "1", 10) || 1 });
   const canWrite = hasPermission(user, "finance.write");
   const reference = canWrite ? await salesReferenceData(db) : null;
+  const projects = canWrite ? await db.project.findMany({ orderBy: { name: "asc" }, take: 500, select: { id: true, name: true } }) : [];
   const taxRates = canWrite ? (await listTaxRates(db)).filter((rate) => rate.active) : [];
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <SearchForm q={q} placeholder="Search invoices" />
         {reference && reference.organisations.length > 0 && (
-          <InvoiceDialog organisations={reference.organisations.map((o) => ({ value: o.id, label: o.name }))} currencies={reference.currencies.map((c) => c.code)} taxRates={taxRates.map((t) => ({ code: t.code, name: t.name }))} />
+          <InvoiceDialog organisations={reference.organisations.map((o) => ({ value: o.id, label: o.name }))} currencies={reference.currencies.map((c) => c.code)} taxRates={taxRates.map((t) => ({ code: t.code, name: t.name }))} projects={projects.map((p) => ({ value: p.id, label: p.name }))} />
         )}
       </div>
       <div className="overflow-x-auto rounded-lg border bg-card">

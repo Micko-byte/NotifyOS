@@ -197,6 +197,7 @@ test.describe.serial("CRM to invoice", () => {
     await dialog(page).getByLabel("Title").fill("Quoted deal");
     await dialog(page).getByLabel("Value, excluding tax").fill("1000");
     await dialog(page).getByRole("button", { name: "Create deal" }).click();
+    await expect(page.getByTestId("deal-Quoted deal")).toBeVisible();
 
     await page.goto("/sales/quotations");
     await page.getByRole("button", { name: "New quotation" }).click();

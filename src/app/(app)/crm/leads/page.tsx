@@ -20,6 +20,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const [organisations, currencies] = canConvert
     ? await Promise.all([organisationOptions(db), db.currency.findMany({ orderBy: { code: "asc" } })])
     : [[], []];
+  const campaigns = canWrite ? await db.campaign.findMany({ where: { status: { in: ["PLANNED", "ACTIVE"] } }, orderBy: { name: "asc" }, select: { id: true, name: true } }) : [];
   const organisationChoices = organisations.map((o) => ({ value: o.id, label: o.name }));
   // KES first: it is the default currency.
   const currencyCodes = currencies.map((c) => c.code).sort((a, b) => (a === "KES" ? -1 : b === "KES" ? 1 : a.localeCompare(b)));
@@ -28,7 +29,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <SearchForm q={q} placeholder="Search leads" />
-        {canWrite && <NewLead />}
+        {canWrite && <NewLead campaigns={campaigns.map((c) => ({ value: c.id, label: c.name }))} />}
       </div>
       <div className="overflow-x-auto rounded-lg border bg-card">
         <Table>
