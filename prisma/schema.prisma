@@ -1,0 +1,234 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserStatus {
+  INVITED
+  ACTIVE
+  SUSPENDED
+}
+
+enum JournalStatus {
+  DRAFT
+  POSTED
+}
+
+enum PeriodStatus {
+  OPEN
+  LOCKED
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  PENDING_APPROVAL
+  ISSUED
+  PARTIALLY_PAID
+  PAID
+  VOID
+}
+
+enum OppStage {
+  NEW
+  QUALIFIED
+  PROPOSAL
+  NEGOTIATION
+  WON
+  LOST
+}
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  email        String     @unique
+  name         String?
+  passwordHash String? // Argon2id
+  status       UserStatus @default(INVITED)
+  mfaSecret    String?
+  createdAt    DateTime   @default(now())
+  roles        UserRole[]
+  auditLogs    AuditLog[]
+}
+
+model Role {
+  id          String           @id @default(uuid()) @db.Uuid
+  name        String           @unique
+  users       UserRole[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id    String           @id @default(uuid()) @db.Uuid
+  key   String           @unique
+  roles RolePermission[]
+}
+
+model UserRole {
+  userId String @db.Uuid
+  roleId String @db.Uuid
+  user   User   @relation(fields: [userId], references: [id])
+  role   Role   @relation(fields: [roleId], references: [id])
+
+  @@id([userId, roleId])
+}
+
+model RolePermission {
+  roleId       String     @db.Uuid
+  permissionId String     @db.Uuid
+  role         Role       @relation(fields: [roleId], references: [id])
+  permission   Permission @relation(fields: [permissionId], references: [id])
+
+  @@id([roleId, permissionId])
+}
+
+model Organisation {
+  id            String        @id @default(uuid()) @db.Uuid
+  name          String
+  isClient      Boolean       @default(false)
+  createdAt     DateTime      @default(now())
+  contacts      Contact[]
+  opportunities Opportunity[]
+  invoices      Invoice[]
+
+  @@index([name])
+}
+
+model Contact {
+  id             String       @id @default(uuid()) @db.Uuid
+  organisationId String       @db.Uuid
+  name           String
+  email          String?
+  organisation   Organisation @relation(fields: [organisationId], references: [id])
+
+  @@index([email])
+}
+
+model Opportunity {
+  id             String       @id @default(uuid()) @db.Uuid
+  organisationId String       @db.Uuid
+  title          String
+  stage          OppStage     @default(NEW)
+  value          Decimal      @db.Decimal(18, 2)
+  probability    Int          @default(0)
+  ownerId        String?      @db.Uuid
+  organisation   Organisation @relation(fields: [organisationId], references: [id])
+
+  @@index([stage])
+}
+
+model Currency {
+  code String @id
+  name String
+}
+
+model Account {
+  id    String        @id @default(uuid()) @db.Uuid
+  code  String        @unique
+  name  String
+  type  String // ASSET LIABILITY EQUITY REVENUE EXPENSE
+  lines JournalLine[]
+}
+
+model AccountingPeriod {
+  id       String         @id @default(uuid()) @db.Uuid
+  startsAt DateTime
+  endsAt   DateTime
+  status   PeriodStatus   @default(OPEN)
+  entries  JournalEntry[]
+}
+
+model JournalEntry {
+  id         String           @id @default(uuid()) @db.Uuid
+  periodId   String           @db.Uuid
+  reference  String           @unique
+  status     JournalStatus    @default(DRAFT)
+  reversesId String?          @unique @db.Uuid
+  postedAt   DateTime?
+  period     AccountingPeriod @relation(fields: [periodId], references: [id])
+  lines      JournalLine[]
+}
+
+model JournalLine {
+  id        String       @id @default(uuid()) @db.Uuid
+  entryId   String       @db.Uuid
+  accountId String       @db.Uuid
+  debit     Decimal      @default(0) @db.Decimal(18, 2)
+  credit    Decimal      @default(0) @db.Decimal(18, 2)
+  entry     JournalEntry @relation(fields: [entryId], references: [id])
+  account   Account      @relation(fields: [accountId], references: [id])
+
+  @@index([accountId])
+}
+
+model Invoice {
+  id             String        @id @default(uuid()) @db.Uuid
+  number         String        @unique
+  organisationId String        @db.Uuid
+  status         InvoiceStatus @default(DRAFT)
+  subtotal       Decimal       @db.Decimal(18, 2)
+  tax            Decimal       @db.Decimal(18, 2)
+  total          Decimal       @db.Decimal(18, 2)
+  organisation   Organisation  @relation(fields: [organisationId], references: [id])
+  payments       Payment[]
+}
+
+model Payment {
+  id          String  @id @default(uuid()) @db.Uuid
+  invoiceId   String  @db.Uuid
+  provider    String
+  providerRef String
+  amount      Decimal @db.Decimal(18, 2)
+  invoice     Invoice @relation(fields: [invoiceId], references: [id])
+
+  @@unique([provider, providerRef])
+}
+
+model WebhookEvent {
+  id         String   @id @default(uuid()) @db.Uuid
+  provider   String
+  eventId    String
+  receivedAt DateTime @default(now())
+
+  @@unique([provider, eventId])
+}
+
+model Agent {
+  id           String  @id @default(uuid()) @db.Uuid
+  key          String  @unique
+  instructions String
+  model        String
+  maxLevel     Int     @default(1)
+  enabled      Boolean @default(false)
+}
+
+model ApprovalRequest {
+  id          String         @id @default(uuid()) @db.Uuid
+  action      String
+  payload     Json
+  status      ApprovalStatus @default(PENDING)
+  requestedBy String         @db.Uuid
+  decidedBy   String?        @db.Uuid
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  actorId   String?  @db.Uuid
+  action    String
+  entity    String
+  entityId  String?
+  meta      Json?
+  createdAt DateTime @default(now())
+  actor     User?    @relation(fields: [actorId], references: [id])
+
+  @@index([entity, entityId])
+}
