@@ -1,19 +1,38 @@
-# Notify OS (foundation release 0.1.0) — Notify Labs Limited
+# Notify OS (0.2.0, Phase 1 of 8) — Notify Labs Limited
 
-**Status: foundation only. This is NOT the complete product described in the master specification.**
+**Status: identity and permissions only. This is not yet the complete product.** See the build plan in `CLAUDE.md`.
 
-## Implemented and tested (10 passing Vitest tests)
-- `packages/services/src/accounting.ts`: balanced-journal validation, non-mutating reversals, period locking, server-side Decimal invoice totals (tax rate is input, not hardcoded), posted-only trial balance, idempotent webhook check.
-- `packages/services/src/rbac.ts`: permission checks, Super Admin role-grant restriction, agent autonomy levels 1–3 with approval gate, agents bounded by user permissions.
-- `prisma/schema.prisma`: core subset (identity/RBAC, CRM, double-entry finance, payments with unique provider refs, webhook events, agents, approvals, audit logs). Not yet validated with `prisma validate` or migrated (Prisma engine downloads were unavailable in the build sandbox).
-- `prisma/seed.ts`: roles + three invited Super Admins (role in DB; no email checks in UI).
+## What works
+- Next.js 16 app with invitation-only sign-in: email and password (Argon2id), optional authenticator MFA, Google OAuth.
+- A server-side permission guard on every API route, with roles read from the database on each request.
+- User administration: invite, assign roles, suspend, reset a password or MFA, with audit logs.
+- Accounting and RBAC rules in `packages/services/src`. The accounting rules have no API or screens yet.
 
-## NOT implemented
-Next.js app/UI, Auth.js (Google + Argon2id + MFA), REST /api/v1, most schema tables (projects, marketing, partnerships, HR, files, knowledge/vector, workflows), BullMQ worker, OpenAI agents, voice, Paystack/M-Pesa adapters, AWS IaC, Docker, OpenAPI, Playwright/integration tests, migrations.
+Details: [identity and security](docs/architecture/identity-and-security.md), [OpenAPI](docs/api/openapi.yaml).
 
-## Run
+## Not built yet
+Phases 2 to 8: the full layout and theme, CRM, sales, accounting API, projects, marketing, partnerships, HR, documents, dashboard, AI agents, workflows, voice, payment integrations, Docker and AWS.
+
+## Setup
 ```
-cp .env.example .env   # fill values; never commit
-npm install && npm test
-npx prisma migrate dev && npm run db:seed   # needs PostgreSQL
+cp .env.example .env     # fill in; never commit
+npm install
+npx prisma migrate deploy
+npm run db:seed
+npm run admin:invite -- you@example.com     # prints a one-time link to set a Super Admin's password
+npm run dev
 ```
+`admin:invite` only works for accounts already in the database, such as the seeded Super Admins, and only until they activate. With Google configured, a seeded Super Admin can use Google instead.
+
+`ENCRYPTION_KEY` must be exactly 32 bytes (`openssl rand -base64 32`). Without a valid key, MFA enrolment reports the problem and everything else keeps working.
+
+## Tests
+```
+npx playwright install chromium     # once
+npm test                            # unit and integration tests
+npm run test:e2e                    # browser and API tests against a production build
+npx tsc --noEmit
+```
+Tests run against a disposable local Postgres that the scripts start and remove. They never use the database in `.env`.
+
+Not covered by automated tests: the Google OAuth round trip, which needs real credentials. The rules behind it are covered in `tests/integration/identity.test.ts`.

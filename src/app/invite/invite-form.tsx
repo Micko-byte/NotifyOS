@@ -1,0 +1,48 @@
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+import { Alert, Button, Field } from "@/components/ui";
+import { api } from "@/lib/client/api";
+
+export function InviteForm() {
+  const [token, setToken] = useState<string | null | undefined>(undefined);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setToken(new URLSearchParams(window.location.hash.slice(1)).get("token"));
+    // Remove the token from the address bar and browser history.
+    window.history.replaceState(null, "", window.location.pathname);
+  }, []);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    if (form.get("password") !== form.get("confirm")) {
+      setError("The passwords do not match.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await api("/api/v1/invitations/accept", { method: "POST", body: { token, password: form.get("password"), name: form.get("name") || undefined } });
+      window.location.assign("/login?setup=1");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong");
+      setBusy(false);
+    }
+  }
+
+  if (token === undefined) return null;
+  if (token === null) return <Alert>This link is missing its token. Ask an administrator for a new one.</Alert>;
+
+  return (
+    <form onSubmit={submit} className="space-y-3">
+      {error && <Alert>{error}</Alert>}
+      <Field label="Your name" name="name" autoComplete="name" />
+      <Field label="New password (at least 12 characters)" name="password" type="password" autoComplete="new-password" minLength={12} required />
+      <Field label="Confirm password" name="confirm" type="password" autoComplete="new-password" required />
+      <Button type="submit" disabled={busy} className="w-full">{busy ? "Saving..." : "Set password"}</Button>
+    </form>
+  );
+}

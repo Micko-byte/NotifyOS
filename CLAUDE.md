@@ -11,4 +11,9 @@ Verify each phase with `npm test`, `npx prisma migrate dev`, and Playwright befo
 6. Dashboard from posted journals only.
 7. OpenAI agents (server-side tools, autonomy levels), BullMQ workflows, voice.
 8. Integrations (Paystack/M-Pesa verified webhooks), Dockerfile, AWS IaC, OpenAPI, e2e tests.
-Existing, tested: accounting.ts, rbac.ts. Everything else is unbuilt.
+Done: Phase 1 (see docs/architecture/identity-and-security.md). Existing, tested: accounting.ts, rbac.ts, identity.ts. Phases 2-8 are unbuilt.
+
+## Rules added in Phase 1
+- Build every /api/v1 handler with secured() or publicRoute() from src/lib/server/api.ts; a test fails otherwise. New routes also go in docs/api/openapi.yaml.
+- Every migration that creates a table must enable row level security on it; a test fails otherwise.
+- `npm test` and `npm run test:e2e` use a disposable local Postgres. Never point them at Supabase.

@@ -39,6 +39,11 @@ enum InvoiceStatus {
   VOID
 }
 
+enum InvitationPurpose {
+  ACCOUNT_SETUP
+  PASSWORD_RESET
+}
+
 enum OppStage {
   NEW
   QUALIFIED
@@ -49,15 +54,43 @@ enum OppStage {
 }
 
 model User {
-  id           String     @id @default(uuid()) @db.Uuid
-  email        String     @unique
-  name         String?
-  passwordHash String? // Argon2id
-  status       UserStatus @default(INVITED)
-  mfaSecret    String?
-  createdAt    DateTime   @default(now())
-  roles        UserRole[]
-  auditLogs    AuditLog[]
+  id              String       @id @default(uuid()) @db.Uuid
+  email           String       @unique
+  name            String?
+  passwordHash    String? // Argon2id
+  status          UserStatus   @default(INVITED)
+  mfaSecret       String? // AES-256-GCM encrypted with ENCRYPTION_KEY
+  mfaEnabledAt    DateTime?
+  sessionVersion  Int          @default(0) // bump to invalidate every session of this user
+  lastLoginAt     DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @default(now()) @updatedAt
+  roles           UserRole[]
+  auditLogs       AuditLog[]
+  invitations     Invitation[] @relation("InvitationUser")
+  sentInvitations Invitation[] @relation("InvitationSender")
+}
+
+model Invitation {
+  id          String            @id @default(uuid()) @db.Uuid
+  userId      String            @db.Uuid
+  invitedById String?           @db.Uuid
+  tokenHash   String            @unique // SHA-256; the raw token is only ever shown once
+  purpose     InvitationPurpose @default(ACCOUNT_SETUP)
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime          @default(now())
+  user        User              @relation("InvitationUser", fields: [userId], references: [id])
+  invitedBy   User?             @relation("InvitationSender", fields: [invitedById], references: [id])
+
+  @@index([userId])
+}
+
+model RateLimitBucket {
+  key     String   @id
+  count   Int
+  resetAt DateTime
 }
 
 model Role {

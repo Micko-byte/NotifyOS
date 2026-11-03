@@ -1,0 +1,260 @@
+openapi: 3.1.0
+info:
+  title: Notify OS API
+  version: 0.2.0
+  description: >
+    Internal API for Notify OS. Every route except those marked public requires a signed-in session (Auth.js session
+    cookie). Permissions are checked on the server against the caller's database roles on every request. Successful
+    responses wrap the result as {"data": ...}; failures return {"error": {"code", "message", "details"}}.
+servers:
+  - url: /api/v1
+security:
+  - session: []
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: authjs.session-token
+  responses:
+    Unauthenticated: { description: Not signed in, or the session was invalidated, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Forbidden: { description: Missing permission, cross-site request, or an admin-only change, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    NotFound: { description: Not found, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Conflict: { description: The current state does not allow this, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Invalid: { description: Request failed validation, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    RateLimited: { description: Too many attempts; see Retry-After, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    NotConfigured: { description: A required server credential is missing; the message names the variable, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: {}
+    SessionUser:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        name: { type: [string, "null"] }
+        mfaEnabled: { type: boolean }
+        roles:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              permissions: { type: array, items: { type: string } }
+    IssuedLink:
+      type: object
+      description: The one-time link is returned only in this response. Only its SHA-256 hash is stored.
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        expiresAt: { type: string, format: date-time }
+        link: { type: string, format: uri }
+paths:
+  /health:
+    get:
+      summary: Liveness and database check
+      security: []
+      responses:
+        "200": { description: Healthy }
+        "500": { description: Database unreachable }
+  /me:
+    get:
+      summary: The signed-in user with roles and permissions
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/SessionUser" } } } } } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+  /me/password:
+    post:
+      summary: Change your own password; ends all of your sessions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [newPassword]
+              properties:
+                currentPassword: { type: string }
+                newPassword: { type: string, minLength: 12 }
+      responses:
+        "204": { description: Changed }
+        "400": { description: Current password wrong or new password too short }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /me/mfa:
+    post:
+      summary: Begin authenticator enrolment; returns the secret and a QR code
+      responses:
+        "200": { description: Enrolment started }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/NotConfigured" }
+    delete:
+      summary: Turn off MFA with a current code
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string } } } } }
+      responses:
+        "204": { description: Disabled }
+        "400": { description: Wrong code }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /me/mfa/confirm:
+    post:
+      summary: Confirm enrolment with the first code
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string } } } } }
+      responses:
+        "204": { description: Enabled }
+        "400": { description: Wrong code }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /roles:
+    get:
+      summary: List roles and their permissions
+      description: "Requires users.manage."
+      responses:
+        "200": { description: OK }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /users:
+    get:
+      summary: List users
+      description: "Requires users.manage."
+      responses:
+        "200": { description: OK }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /users/{id}/status:
+    put:
+      summary: Suspend or reactivate a user; ends their sessions
+      description: "Requires users.manage. Only a Super Admin can change an admin account. The last Super Admin cannot be suspended."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [status], properties: { status: { enum: [ACTIVE, SUSPENDED] } } } } }
+      responses:
+        "204": { description: Changed }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /users/{id}/roles:
+    put:
+      summary: Replace a user's roles
+      description: "Requires users.manage. Only a Super Admin can grant or change admin roles. The last Super Admin cannot be removed."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [roles], properties: { roles: { type: array, items: { type: string } } } } } }
+      responses:
+        "204": { description: Changed }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /users/{id}/password-reset:
+    post:
+      summary: Issue a one-time password reset link
+      description: "Requires users.manage. Only a Super Admin can do this for an admin account."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "201": { description: Link issued, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/IssuedLink" } } } } } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /users/{id}/mfa:
+    delete:
+      summary: Reset another user's MFA after a lost authenticator
+      description: "Requires users.manage. Only a Super Admin can do this for an admin account."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "204": { description: Reset }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /invitations:
+    get:
+      summary: List invitations
+      description: "Requires users.manage."
+      responses:
+        "200": { description: OK }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: Invite a user and get a one-time link to deliver
+      description: "Requires users.manage. Only a Super Admin can grant admin roles; others can only grant permissions they hold."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, roles]
+              properties:
+                email: { type: string, format: email }
+                name: { type: string }
+                roles: { type: array, minItems: 1, items: { type: string } }
+      responses:
+        "201": { description: Invitation created, content: { application/json: { schema: { type: object, properties: { data: { $ref: "#/components/schemas/IssuedLink" } } } } } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /invitations/{id}:
+    delete:
+      summary: Revoke an unused invitation
+      description: "Requires users.manage."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "204": { description: Revoked }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /invitations/accept:
+    post:
+      summary: Set a password using a one-time link
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password]
+              properties:
+                token: { type: string }
+                password: { type: string, minLength: 12 }
+                name: { type: string }
+      responses:
+        "200": { description: Accepted }
+        "400": { description: Link invalid or expired, or password too short }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /audit-logs:
+    get:
+      summary: Read audit logs
+      description: "Requires audit.read."
+      parameters:
+        - { name: take, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: entity, in: query, schema: { type: string } }
+        - { name: action, in: query, schema: { type: string } }
+      responses:
+        "200": { description: OK }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
