@@ -1,6 +1,6 @@
-# Notify OS (0.7.0, Phases 1-6 of 8) — Notify Labs Limited
+# Notify OS (0.8.0, Phases 1-7 of 8) — Notify Labs Limited
 
-**Status: everything except AI agents, workflows, voice, payment integrations and deployment. This is not yet the complete product; modules from later phases show "Not built yet".** See the build plan in `CLAUDE.md`.
+**Status: everything except payment integrations and deployment. This is not yet the complete product; modules from later phases show "Not built yet".** See the build plan in `CLAUDE.md`.
 
 ## What works
 - Next.js 16 app with invitation-only sign-in: email and password (Argon2id), optional authenticator MFA, Google OAuth.
@@ -17,11 +17,12 @@
 - People: restricted HR records with encrypted sensitive fields, and leave.
 - Documents: secure upload, versions, role-based access, an approved-for-AI flag, and search with citations.
 - An executive dashboard with every financial figure computed from posted journals, limited by role.
+- Nine AI agents with typed server-side tools, autonomy levels and approval for financial actions, a floating voice assistant, and seven background workflows with retries and a dead-letter queue. These need OPENAI_API_KEY and REDIS_URL, and say so clearly without them.
 
-Details: [identity and security](docs/architecture/identity-and-security.md), [interface shell](docs/architecture/ui-shell.md), [CRM and sales](docs/architecture/crm-and-sales.md), [finance](docs/architecture/finance.md), [projects, people and documents](docs/architecture/projects-people-documents.md), [dashboard](docs/architecture/dashboard.md), [data protection](docs/security/data-protection.md), [database](docs/architecture/database.md), [OpenAPI](docs/api/openapi.yaml).
+Details: [identity and security](docs/architecture/identity-and-security.md), [interface shell](docs/architecture/ui-shell.md), [CRM and sales](docs/architecture/crm-and-sales.md), [finance](docs/architecture/finance.md), [projects, people and documents](docs/architecture/projects-people-documents.md), [dashboard](docs/architecture/dashboard.md), [agents, workflows and voice](docs/architecture/agents-and-workflows.md), [data protection](docs/security/data-protection.md), [database](docs/architecture/database.md), [OpenAPI](docs/api/openapi.yaml).
 
 ## Not built yet
-Phases 7 and 8: AI agents, workflows, voice, payment integrations, Docker and AWS.
+Phase 8: payment integrations, Docker and AWS.
 
 ## Setup
 ```
@@ -47,3 +48,14 @@ npx tsc --noEmit
 Tests run against a disposable local Postgres that the scripts start and remove. They never use the database in `.env`.
 
 Not covered by automated tests: the Google OAuth round trip, which needs real credentials. The rules behind it are covered in `tests/integration/identity.test.ts`.
+
+## Turning on agents, voice and workflows
+1. Set `OPENAI_API_KEY` in `.env`. Agents, voice and vector search stay off, with a clear message, until then.
+2. Set `REDIS_URL` to a Redis 6.2 or later that keeps its data. BullMQ needs `maxmemory-policy noeviction`.
+3. Run the worker beside the web app:
+
+```bash
+npm run worker
+```
+
+Without the worker, the app keeps saving work, and Workflows says that nothing is running. To include the real queue test, point `TEST_REDIS_URL` at a throwaway Redis before `npm test`.

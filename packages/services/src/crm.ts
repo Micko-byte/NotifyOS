@@ -4,6 +4,7 @@ import { AppError, badRequest, conflict, notFound } from "./errors";
 import { DEFAULT_CURRENCY } from "./reference-data";
 import type { AuthUser } from "./rbac";
 import { escapeLike } from "./search";
+import { emitWorkflow } from "./workflow-events";
 
 export const PAGE_SIZE = 50;
 
@@ -291,6 +292,7 @@ export async function createLead(db: PrismaClient, actor: AuthUser, input: LeadI
   return db.$transaction(async (tx) => {
     const created = await tx.lead.create({ data: { ...leadData(fields), name: fields.name, ownerId: fields.ownerId ?? actor.id } });
     await audit(tx, { actorId: actor.id, action: "lead.create", entity: "Lead", entityId: created.id, meta: { duplicateOverride: !!allowDuplicate } });
+    await emitWorkflow(tx, { type: "new_lead", key: `new_lead:${created.id}`, payload: { leadId: created.id } });
     return created;
   });
 }

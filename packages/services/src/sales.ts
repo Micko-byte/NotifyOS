@@ -8,6 +8,7 @@ import { formatMoney } from "./money";
 import { nextDocumentNumber } from "./numbering";
 import { DEFAULT_CURRENCY } from "./reference-data";
 import type { AuthUser } from "./rbac";
+import { emitWorkflow } from "./workflow-events";
 
 export const STAGES: OppStage[] = ["NEW", "QUALIFIED", "PROPOSAL", "NEGOTIATION", "WON", "LOST"];
 const OPEN_STAGES: OppStage[] = ["NEW", "QUALIFIED", "PROPOSAL", "NEGOTIATION"];
@@ -156,6 +157,7 @@ async function winOpportunity(db: PrismaClient, actor: AuthUser, id: string) {
       actorId: actor.id, action: "opportunity.won", entity: "Opportunity", entityId: id,
       meta: { from: opportunity.stage, projectId: project.id, invoiceId: invoice.id, invoiceNumber: number, fromQuotation: quotation?.number ?? null },
     });
+    await emitWorkflow(tx, { type: "opportunity_won", key: `opportunity_won:${id}`, payload: { opportunityId: id } });
     return tx.opportunity.findUniqueOrThrow({ where: { id } });
   });
 }

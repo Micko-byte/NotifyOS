@@ -9,9 +9,11 @@ const DEFAULT_PAYMENT_TERMS_DAYS = 30;
 
 type Handler = {
   /** Needed on top of approvals.decide, so a person can only approve what their role covers. */
-  permission: string;
+  permission: string | ((request: { payload: Prisma.JsonValue }) => string);
   href: (entityId: string) => string;
   apply: (tx: Prisma.TransactionClient, entityId: string, approved: boolean, actorId: string) => Promise<void>;
+  /** For work that opens its own transactions. Runs once the decision has committed, and reports failure to the decider. */
+  afterCommit?: (db: PrismaClient, entityId: string) => Promise<{ ok: boolean; error?: string }>;
 };
 
 const HANDLERS: Record<string, Handler> = {
@@ -30,6 +32,19 @@ const HANDLERS: Record<string, Handler> = {
       if (updated.count !== 1) throw conflict("This invoice is no longer waiting for approval");
       // In the same transaction: an invoice is only issued if its journal posts.
       if (approved) await postInvoiceIssue(tx, entityId, { date: now, actorId });
+    },
+  },
+  // A level 3 agent action. The decider needs the same permission the action needs, and it runs as the person who asked.
+  "agent.action": {
+    permission: (request) => (request.payload as { permission: string }).permission,
+    href: () => "/ai/runs",
+    async apply(tx, entityId, approved) {
+      if (!approved) await tx.agentToolCall.updateMany({ where: { id: entityId, status: "AWAITING_APPROVAL" }, data: { status: "REJECTED", finishedAt: new Date() } });
+    },
+    async afterCommit(db, entityId) {
+      // Imported here because the agent tools themselves use the services that request approvals.
+      const { executeApprovedCall } = await import("./agent-runner");
+      return executeApprovedCall(db, entityId);
     },
   },
 };
@@ -62,7 +77,8 @@ export async function decideApproval(db: PrismaClient, actor: AuthUser, id: stri
   const request = await db.approvalRequest.findUnique({ where: { id } });
   if (!request) throw notFound("Approval request not found");
   const handler = HANDLERS[request.action];
-  if (!handler || !hasPermission(actor, handler.permission)) throw forbidden("Your role cannot decide this request");
+  const required = handler && (typeof handler.permission === "function" ? handler.permission(request) : handler.permission);
+  if (!handler || !required || !hasPermission(actor, required)) throw forbidden("Your role cannot decide this request");
   // Four-eyes control: applies to Super Admins too.
   if (request.requestedBy === actor.id) throw forbidden("Someone other than the person who requested this must decide it");
   if (!input.approved && !input.note?.trim()) throw badRequest("Give a reason when rejecting");
@@ -82,6 +98,11 @@ export async function decideApproval(db: PrismaClient, actor: AuthUser, id: stri
       href: handler.href(request.entityId),
     });
   });
+  if (input.approved && handler.afterCommit) {
+    const outcome = await handler.afterCommit(db, request.entityId);
+    if (!outcome.ok) return { executionError: outcome.error ?? "It could not be carried out" };
+  }
+  return { executionError: null };
 }
 
 export async function listApprovals(db: PrismaClient, status?: "PENDING" | "APPROVED" | "REJECTED") {

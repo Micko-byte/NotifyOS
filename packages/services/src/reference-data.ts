@@ -1,4 +1,5 @@
 import type { AccountType, CashFlowCategory, PrismaClient } from "@prisma/client";
+import { seedAgents } from "./agent-registry";
 
 export const DEFAULT_CURRENCY = "KES";
 
@@ -48,4 +49,5 @@ export async function seedReferenceData(db: PrismaClient) {
   for (const currency of CURRENCIES) await db.currency.upsert({ where: { code: currency.code }, update: {}, create: currency });
   for (const rate of TAX_RATES) await db.taxRate.upsert({ where: { code: rate.code }, update: {}, create: rate });
   for (const account of ACCOUNTS) await db.account.upsert({ where: { code: account.code }, update: {}, create: account });
+  await seedAgents(db);
 }

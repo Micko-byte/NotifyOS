@@ -1,37 +1,28 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { AgentChat } from "@/components/agents/agent-chat";
+import { SekaniMark } from "@/components/agents/sekani-mark";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { Textarea } from "@/components/ui/textarea";
 
-/** The agents are built in Phase 7. Until then this says so rather than simulating a reply. */
-export function AiPanel({ openAiConfigured }: { openAiConfigured: boolean }) {
+export function AiPanel() {
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="outline" className="gap-2" aria-label="Ask AI">
-          <Sparkles className="size-4" />
-          <span className="hidden md:inline">Ask AI</span>
+        <Button variant="outline" className="gap-2 rounded-full pl-1.5" aria-label="Ask Sekani">
+          <SekaniMark className="size-6" />
+          <span className="hidden md:inline">Ask Sekani</span>
         </Button>
       </SheetTrigger>
-      <SheetContent>
-        <SheetHeader>
-          <SheetTitle>AI command</SheetTitle>
-          <SheetDescription>Ask the Notify agents for briefings and actions, within your own permissions.</SheetDescription>
+      <SheetContent className="flex flex-col gap-0 overflow-hidden rounded-3xl border data-[side=right]:inset-y-3 data-[side=right]:right-3 data-[side=right]:h-auto data-[side=right]:w-[calc(100%-1.5rem)] data-[side=right]:rounded-3xl data-[side=right]:border sm:data-[side=right]:max-w-md">
+        <SheetHeader className="flex-row items-center gap-3 border-b p-4 pr-12">
+          <SekaniMark className="size-10 text-sm" />
+          <div className="min-w-0">
+            <SheetTitle>Sekani</SheetTitle>
+            <SheetDescription>Briefings and actions, within your own permissions.</SheetDescription>
+          </div>
         </SheetHeader>
-        <div className="space-y-4 px-4">
-          <Alert>
-            <AlertTitle>Not available yet</AlertTitle>
-            <AlertDescription>
-              The agents are built in Phase 7, so nothing can be asked here yet.
-              {!openAiConfigured && " OPENAI_API_KEY is also not set."}
-            </AlertDescription>
-          </Alert>
-          <Textarea aria-label="Message to the AI agents" placeholder="Ask anything..." disabled />
-          <Button className="w-full" disabled>Send</Button>
-        </div>
+        <div className="flex min-h-0 flex-1 flex-col p-4"><AgentChat /></div>
       </SheetContent>
     </Sheet>
   );

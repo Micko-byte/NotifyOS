@@ -13,7 +13,8 @@ PostgreSQL on Supabase, through Prisma. `DATABASE_URL` is the pooled runtime con
 | People | Employee, LeaveRequest |
 | Documents | Document, DocumentRoleAccess, DocumentVersion, DocumentBlob, DocumentChunk |
 | Finance | Currency, TaxRate, ExchangeRate, DocumentCounter, Invoice, InvoiceItem, Payment, Vendor, Expense, Account, AccountingPeriod, JournalEntry, JournalLine, Budget, BudgetLine, BankStatementLine, BankMatch, CompanySetting |
-| Platform | ApprovalRequest, AuditLog, WebhookEvent, Agent |
+| Platform | ApprovalRequest, AuditLog, WebhookEvent |
+| Agents and workflows | Agent, AgentRun, AgentToolCall, WorkflowRun |
 
 ## Conventions
 - Primary keys are UUIDs, except reference tables keyed by a natural code (Currency, TaxRate).

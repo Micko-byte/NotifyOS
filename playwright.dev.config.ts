@@ -5,8 +5,9 @@ import base from "./playwright.config";
 // Stop any other dev server in this folder first, because Next.js allows one per project.
 export default defineConfig({
   ...base,
+  // A dev cache left by an earlier run sent the login page into a reload loop, so each run starts clean (see the command below).
   // Dev compiles each route on first use.
-  timeout: 180000,
-  expect: { timeout: 45000 },
-  webServer: { ...base.webServer, command: "npx next dev -p 3100" } as typeof base.webServer,
+  timeout: 480000,
+  expect: { timeout: 120000 },
+  webServer: (base.webServer as NonNullable<Extract<typeof base.webServer, unknown[]>>).map((server, index) => (index === 1 ? { ...server, command: "node -e \"require('fs').rmSync('.next/dev',{recursive:true,force:true})\" && npx next dev -p 3100" } : server)),
 });

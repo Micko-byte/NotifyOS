@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Notify OS API
-  version: 0.7.0
+  version: 0.8.0
   description: >
     Internal API for Notify OS. Every route except those marked public requires a signed-in session (Auth.js session
     cookie). Permissions are checked on the server against the caller's database roles on every request. Successful
@@ -1662,6 +1662,147 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/Invalid" }
+  /agents:
+    get:
+      summary: "The agents, each with only the tools the caller could trigger"
+      description: "Requires agents.use. Instructions are returned only with agents.manage."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /agents/{key}:
+    patch:
+      summary: "Change an agent's instructions, model, level, limits or status. Audited. Its tools are fixed in code"
+      description: "Requires agents.manage."
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                instructions: { type: string, maxLength: 4000 }
+                model: { type: string }
+                maxLevel: { type: integer, minimum: 1, maximum: 3 }
+                enabled: { type: boolean }
+                maxToolCalls: { type: integer, minimum: 1, maximum: 25 }
+                monthlyBudgetUsd: { type: [string, "null"], description: "Decimal string" }
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No such agent }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /agents/{key}/runs:
+    post:
+      summary: "Ask an agent. Fails with 503 if OPENAI_API_KEY is not set"
+      description: "Requires agents.use. Tools run with the caller's permissions. Level 3 actions become approval requests, and with source VOICE any change waits for the confirm route."
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              additionalProperties: false
+              properties:
+                message: { type: string, maxLength: 4000 }
+                conversationId: { type: string, format: uuid }
+                source: { type: string, enum: [CHAT, VOICE] }
+      responses:
+        "201": { description: The finished run and its tool calls }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: No such agent }
+        "409": { description: Agent turned off, or its monthly budget is used up }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { description: Rate limited }
+        "502": { description: OpenAI refused or failed }
+        "503": { description: OPENAI_API_KEY is not set, or OpenAI's quota has run out }
+  /agents/runs:
+    get:
+      summary: "Run history. Your own by default. all=true needs agents.manage, and leaves out the words of other people's runs"
+      parameters:
+        - { name: all, in: query, schema: { type: string, enum: ["true", "false"] } }
+        - { name: agent, in: query, schema: { type: string } }
+      responses:
+        "200": { description: Runs, plus usage for agents.manage }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /agents/tool-calls/{id}/confirm:
+    post:
+      summary: "Confirm or cancel an action requested by voice. Only the person whose run it is"
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [confirmed], properties: { confirmed: { type: boolean } } }
+      responses:
+        "200": { description: The outcome }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: Not found, or not yours }
+        "409": { description: Already answered }
+  /voice/transcribe:
+    post:
+      summary: "Speech to text. The audio is passed to OpenAI and not stored"
+      description: "Requires agents.use. At most 10 MB, as audio/webm, ogg, mp4, mpeg or wav."
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } }
+      responses:
+        "200": { description: The text }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "413": { description: Too large }
+        "415": { description: Audio type not supported }
+        "503": { description: OPENAI_API_KEY is not set }
+  /voice/speak:
+    post:
+      summary: "Text to speech. Returns audio/mpeg"
+      description: "Requires agents.use."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [text], properties: { text: { type: string, maxLength: 4000 } } }
+      responses:
+        "200": { description: The audio, content: { audio/mpeg: { schema: { type: string, format: binary } } } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "503": { description: OPENAI_API_KEY is not set }
+  /workflows/runs:
+    get:
+      summary: "Workflow runs and whether the worker is alive"
+      description: "Requires workflows.manage."
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [QUEUED, DISPATCHED, RUNNING, RETRYING, SUCCEEDED, DEAD] } }
+        - { name: type, in: query, schema: { type: string } }
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /workflows/runs/{id}/retry:
+    post:
+      summary: "Send a failed run through the queue again. Audited"
+      description: "Requires workflows.manage."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Queued again }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: Not found }
+        "409": { description: Only a failed run can be retried }
   /audit-logs:
     get:
       summary: Read audit logs

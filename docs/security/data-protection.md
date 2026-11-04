@@ -38,3 +38,10 @@ These cannot be solved in code:
 - **Breach detection and alerts:** error reporting arrives in Phase 8.
 - **Virus scanning of uploads.**
 - **Rotation of `ENCRYPTION_KEY`.**
+
+## AI agents and voice
+- Text sent to an agent, and what its tools return, goes to OpenAI, which is a transfer of personal data out of Kenya when records name people. Check OpenAI's data processing terms and record this transfer before turning agents on.
+- HR records never go to OpenAI: no agent has a tool that reads them, and HR documents can never be approved for AI.
+- Requests use `store: false`. Voice recordings pass through the server to OpenAI and are not stored here. Transcripts are kept as run history.
+- Agent run history and workflow runs have no automatic deletion yet. Set a retention period for them in the retention policy, then have someone remove older rows.
+

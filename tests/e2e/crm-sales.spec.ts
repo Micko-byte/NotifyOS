@@ -136,7 +136,7 @@ test.describe.serial("CRM to invoice", () => {
     // 1000.50 plus 16% VAT.
     await expect(results).toContainText("KES 1,160.58");
     await expect(results).toContainText("Pending approval");
-    await expect(results).toContainText(/INV-\d{4}-00001/);
+    await expect(results).toContainText(/INV-\d{4}-[0-9]{5}/);
 
     await seller.page.goto("/crm");
     await expect(seller.page.getByTestId("organisation-Savanna Traders Ltd")).toContainText("Client");

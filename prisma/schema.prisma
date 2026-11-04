@@ -224,6 +224,7 @@ model User {
   leaveDecisions     LeaveRequest[]
   documents          Document[]
   documentVersions   DocumentVersion[]
+  agentRuns          AgentRun[]
 }
 
 model Invitation {
@@ -837,12 +838,119 @@ model WebhookEvent {
 }
 
 model Agent {
-  id           String  @id @default(uuid()) @db.Uuid
-  key          String  @unique
-  instructions String
-  model        String
-  maxLevel     Int     @default(1)
-  enabled      Boolean @default(false)
+  id               String     @id @default(uuid()) @db.Uuid
+  key              String     @unique
+  name             String     @default("")
+  description      String     @default("")
+  instructions     String
+  model            String
+  maxLevel         Int        @default(1)
+  enabled          Boolean    @default(false)
+  maxToolCalls     Int        @default(8)
+  monthlyBudgetUsd Decimal?   @db.Decimal(12, 4)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @default(now()) @updatedAt
+  runs             AgentRun[]
+}
+
+enum AgentRunStatus {
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum AgentRunSource {
+  CHAT
+  VOICE
+  COORDINATOR
+  WORKFLOW
+}
+
+enum AgentToolCallStatus {
+  EXECUTED
+  DENIED
+  FAILED
+  AWAITING_CONFIRMATION
+  CANCELLED
+  AWAITING_APPROVAL
+  REJECTED
+}
+
+model AgentRun {
+  id             String          @id @default(uuid()) @db.Uuid
+  agentId        String          @db.Uuid
+  userId         String          @db.Uuid
+  conversationId String          @db.Uuid
+  parentRunId    String?         @db.Uuid
+  source         AgentRunSource  @default(CHAT)
+  status         AgentRunStatus  @default(RUNNING)
+  input          String
+  output         String?
+  error          String?
+  model          String
+  inputTokens    Int             @default(0)
+  outputTokens   Int             @default(0)
+  /// Null when the model has no known price, so an unknown cost is never shown as zero.
+  costUsd        Decimal?        @db.Decimal(12, 6)
+  startedAt      DateTime        @default(now())
+  finishedAt     DateTime?
+  agent          Agent           @relation(fields: [agentId], references: [id])
+  user           User            @relation(fields: [userId], references: [id])
+  parent         AgentRun?       @relation("AgentRunChildren", fields: [parentRunId], references: [id])
+  children       AgentRun[]      @relation("AgentRunChildren")
+  toolCalls      AgentToolCall[]
+
+  @@index([userId, startedAt])
+  @@index([agentId, startedAt])
+  @@index([conversationId, startedAt])
+}
+
+model AgentToolCall {
+  id         String              @id @default(uuid()) @db.Uuid
+  runId      String              @db.Uuid
+  tool       String
+  level      Int
+  permission String
+  arguments  Json
+  status     AgentToolCallStatus
+  result     Json?
+  error      String?
+  createdAt  DateTime            @default(now())
+  finishedAt DateTime?
+  run        AgentRun            @relation(fields: [runId], references: [id])
+
+  @@index([runId])
+  @@index([status])
+}
+
+enum WorkflowRunStatus {
+  QUEUED
+  DISPATCHED
+  RUNNING
+  RETRYING
+  SUCCEEDED
+  DEAD
+}
+
+/// The outbox and the record of every workflow. BullMQ only carries the id, so nothing is lost if Redis is down.
+model WorkflowRun {
+  id            String            @id @default(uuid()) @db.Uuid
+  type          String
+  /// Unique, so the same event can only ever produce one run.
+  dedupeKey     String            @unique
+  payload       Json
+  status        WorkflowRunStatus @default(QUEUED)
+  attempts      Int               @default(0)
+  maxAttempts   Int               @default(5)
+  dispatchCount Int               @default(0)
+  lastError     String?
+  output        Json?
+  startedAt     DateTime?
+  finishedAt    DateTime?
+  createdAt     DateTime          @default(now())
+
+  @@index([status, createdAt])
+  @@index([type, createdAt])
 }
 
 model ApprovalRequest {

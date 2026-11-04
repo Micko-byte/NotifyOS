@@ -59,7 +59,11 @@ test("the sidebar collapses to icons and remembers it", async ({ page }) => {
 
 test("global search finds real records for admins and respects permissions", async ({ page }) => {
   await login(page, "shell-admin@notify.test");
-  await page.keyboard.press("Control+k");
+  // In dev the page can show before its script has loaded, and a key pressed then goes nowhere.
+  await expect(async () => {
+    await page.keyboard.press("Control+k");
+    await expect(page.getByPlaceholder("Search modules and records...")).toBeVisible({ timeout: 3000 });
+  }).toPass();
   await page.getByPlaceholder("Search modules and records...").fill("shell-hr");
   await expect(page.getByRole("option", { name: /shell-hr@notify\.test/ })).toBeVisible();
   await page.getByRole("option", { name: /shell-hr@notify\.test/ }).click();
@@ -107,12 +111,24 @@ test("a role change produces a notification that can be read", async ({ browser 
   await memberContext.close();
 });
 
-test("the AI panel says it is unavailable rather than pretending", async ({ page }) => {
+test("the AI panel talks to the agents, and is hidden from roles without them", async ({ page, browser }) => {
   await login(page, "shell-admin@notify.test");
-  await page.getByRole("button", { name: "Ask AI" }).click();
-  await expect(page.getByText("Not available yet")).toBeVisible();
-  await expect(page.getByText("OPENAI_API_KEY is also not set")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Send" })).toBeDisabled();
+  const panel = page.getByRole("dialog");
+  await expect(async () => {
+    await page.getByRole("button", { name: "Ask Sekani" }).click();
+    await expect(panel).toBeVisible({ timeout: 3000 });
+  }).toPass();
+  await expect(panel.getByLabel("Agent", { exact: true })).toHaveValue("executive");
+  await panel.getByLabel("Message to Sekani").fill("Hello from the panel");
+  await panel.getByRole("button", { name: "Send" }).click();
+  await expect(panel.getByTestId("turn-agent")).toContainText("Stub reply to: Hello from the panel");
+
+  const context = await browser.newContext({ baseURL: "http://localhost:3100" });
+  const member = await context.newPage();
+  await login(member, "shell-member@notify.test");
+  await expect(member.getByRole("button", { name: "Ask Sekani" })).toHaveCount(0);
+  await expect(member.getByTestId("voice-toggle")).toHaveCount(0);
+  await context.close();
 });
 
 test("integrations show presence only, never values", async ({ page }) => {
@@ -120,7 +136,7 @@ test("integrations show presence only, never values", async ({ page }) => {
   await page.goto("/admin/integrations");
   await expect(page.getByTestId("integration-auth")).toContainText("Value present");
   await expect(page.getByTestId("integration-encryption")).toContainText("Value present");
-  await expect(page.getByTestId("integration-openai")).toContainText("Not set");
+  await expect(page.getByTestId("integration-google")).toContainText("Not set");
   const text = await page.getByRole("main").innerText();
   expect(text).not.toContain(process.env.AUTH_SECRET!);
   expect(text).not.toContain(process.env.ENCRYPTION_KEY!);

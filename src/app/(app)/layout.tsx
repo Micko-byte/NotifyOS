@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { AppSidebar } from "@/components/shell/app-sidebar";
 import { TopBar } from "@/components/shell/top-bar";
+import { VoiceAssistant } from "@/components/shell/voice-assistant";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { visibleNavKeys } from "@/lib/navigation";
 import { requireUser } from "@/lib/server/session";
@@ -16,12 +17,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <SidebarInset className="min-w-0">
         <TopBar
           visibleKeys={visibleKeys}
-          openAiConfigured={Boolean(process.env.OPENAI_API_KEY)}
           user={{ name: user.name, email: user.email, roles: user.roles.map((r) => r.name) }}
         />
         {/* SidebarInset is already the page's <main> landmark. */}
         <div className="mx-auto w-full max-w-6xl min-w-0 flex-1 p-4 sm:p-6">{children}</div>
       </SidebarInset>
+      {visibleKeys.includes("ai") && <VoiceAssistant />}
     </SidebarProvider>
   );
 }

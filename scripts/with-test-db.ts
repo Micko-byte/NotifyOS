@@ -64,7 +64,9 @@ async function main() {
     AUTH_SECRET: randomBytes(32).toString("base64"),
     AUTH_URL: "http://localhost:3100",
     ENCRYPTION_KEY: randomBytes(32).toString("base64"),
+    // Only set by someone who has a throwaway Redis. The queue tests are skipped otherwise, and say so.
     REDIS_URL: "",
+    TEST_REDIS_URL: process.env.TEST_REDIS_URL ?? "",
     GOOGLE_CLIENT_ID: "",
     GOOGLE_CLIENT_SECRET: "",
     OPENAI_API_KEY: "",

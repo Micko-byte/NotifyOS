@@ -11,11 +11,14 @@ Verify each phase with `npm test`, `npx prisma migrate dev`, and Playwright befo
 6. Dashboard from posted journals only.
 7. OpenAI agents (server-side tools, autonomy levels), BullMQ workflows, voice.
 8. Integrations (Paystack/M-Pesa verified webhooks), Dockerfile, AWS IaC, OpenAPI, e2e tests.
-Done: Phases 1-6 (see docs/architecture/). Existing, tested: accounting.ts, rbac.ts, identity.ts, crm.ts, sales.ts, approvals.ts, ledger.ts, finance.ts, reports.ts, bank.ts, projects.ts, marketing.ts, partnerships.ts, people.ts, documents.ts, dashboard.ts. Phases 7-8 are unbuilt.
+Done: Phases 1-7 (see docs/architecture/). Existing, tested: accounting.ts, rbac.ts, identity.ts, crm.ts, sales.ts, approvals.ts, ledger.ts, finance.ts, reports.ts, bank.ts, projects.ts, marketing.ts, partnerships.ts, people.ts, documents.ts, dashboard.ts, openai.ts, agent-registry.ts, agent-tools.ts, agent-runner.ts, workflows.ts, workflow-worker.ts. Phase 8 is unbuilt.
 
 ## Rules added so far
 - HR data: every people.ts function checks an hr.* permission itself. Agents get no hr.* permission and HR documents are never approved for AI or embedded.
 - Agents read documents only through searchDocuments with forAgent: true.
+- Agents reach data only through typed tools in agent-tools.ts. A financial or external tool is level 3, so it goes through approval, and anything that changes data needs a summarise function.
+- OpenAI is reached only through openai.ts and embeddings.ts. A missing key raises a clear error; nothing is ever simulated.
+- Workflow handlers change data only inside their transaction, so a retry cannot repeat a side effect. New events go through emitWorkflow.
 - Never list documents or their text except through documentAccessFilter in documents.ts.
 - postEntry in ledger.ts is the only way to reach the ledger. Database triggers refuse any change to a posted journal; never work around them.
 - Financial figures on any screen come from reports.ts or posted journals, never from invoices or other documents.

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuBadge,
@@ -20,13 +21,15 @@ export function AppSidebar({ visibleKeys }: { visibleKeys: string[] }) {
       <SidebarHeader className="border-b border-sidebar-border">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild tooltip="Notify OS">
+            <SidebarMenuButton size="lg" asChild tooltip="Notify Labs" className="h-[68px] justify-center">
               <Link href="/" onClick={() => setOpenMobile(false)}>
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-sidebar-primary text-sm font-bold text-sidebar-primary-foreground">N</span>
-                <span className="grid leading-tight">
-                  <span className="font-semibold text-white">Notify OS</span>
-                  <span className="text-xs text-sidebar-foreground/70">Notify Labs Limited</span>
-                </span>
+                <Image
+                  src="/notify-labs-logo.png"
+                  width={204}
+                  height={65}
+                  alt="Notify Labs"
+                  className="h-auto w-[204px] group-data-[collapsible=icon]:w-8"
+                />
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>

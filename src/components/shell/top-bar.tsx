@@ -10,11 +10,10 @@ import { UserMenu } from "./user-menu";
 
 type Props = {
   visibleKeys: string[];
-  openAiConfigured: boolean;
   user: { name: string | null; email: string; roles: string[] };
 };
 
-export function TopBar({ visibleKeys, openAiConfigured, user }: Props) {
+export function TopBar({ visibleKeys, user }: Props) {
   const pathname = usePathname();
   const title = pathname === "/account" ? "Account" : activeNavItem(pathname)?.label;
   return (
@@ -23,7 +22,7 @@ export function TopBar({ visibleKeys, openAiConfigured, user }: Props) {
       <span className="hidden truncate text-sm font-medium md:block">{title}</span>
       <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
         <GlobalSearch visibleKeys={visibleKeys} />
-        <AiPanel openAiConfigured={openAiConfigured} />
+        {visibleKeys.includes("ai") && <AiPanel />}
         <NotificationCentre />
         <UserMenu {...user} />
       </div>

@@ -5,7 +5,8 @@ const BATCH_SIZE = 96;
 
 export type Embedder = (texts: string[]) => Promise<number[][]>;
 
-export const embeddingsConfigured = () => Boolean(process.env.OPENAI_API_KEY);
+/** OPENAI_EMBEDDINGS=off turns vector search off while keeping the agents on, such as to control cost. */
+export const embeddingsConfigured = () => Boolean(process.env.OPENAI_API_KEY) && process.env.OPENAI_EMBEDDINGS !== "off";
 
 /** Calls OpenAI directly. With no key it raises rather than returning anything, so nothing is ever simulated. */
 export function openAiEmbedder(fetcher: typeof fetch = fetch): Embedder {

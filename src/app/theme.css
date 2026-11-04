@@ -4,13 +4,13 @@
  */
 :root {
   /* Brand palette */
-  --brand-primary: #132d30;
-  --brand-secondary: #113337;
-  --brand-accent: #daf5f6;
-  --brand-background: #f5f8f7;
-  --brand-dark: #0d2224;
-  --brand-text: #172d2f;
-  --brand-muted-text: #647779;
+  --brand-primary: #111111;
+  --brand-secondary: #262626;
+  --brand-accent: #f1f1f1;
+  --brand-background: #ffffff;
+  --brand-dark: #000000;
+  --brand-text: #171717;
+  --brand-muted-text: #737373;
 
   /* Application surfaces */
   --background: var(--brand-background);
@@ -23,30 +23,30 @@
   --primary-foreground: #ffffff;
   --secondary: var(--brand-secondary);
   --secondary-foreground: #ffffff;
-  --muted: #eef3f2;
+  --muted: #f4f4f5;
   --muted-foreground: var(--brand-muted-text);
   --accent: var(--brand-accent);
   --accent-foreground: var(--brand-primary);
   --destructive: #b42318;
-  --border: #d9e2e1;
-  --input: #c9d5d4;
-  --ring: #2b6a70;
+  --border: #e5e5e5;
+  --input: #d4d4d4;
+  --ring: #737373;
   --radius: 0.5rem;
 
   /* Chart series, used from Phase 6 */
-  --chart-1: #132d30;
-  --chart-2: #2b6a70;
-  --chart-3: #4f9aa1;
-  --chart-4: #8cc8cd;
-  --chart-5: #daf5f6;
+  --chart-1: #171717;
+  --chart-2: #404040;
+  --chart-3: #737373;
+  --chart-4: #a3a3a3;
+  --chart-5: #d4d4d4;
 
   /* Sidebar */
-  --sidebar: var(--brand-primary);
-  --sidebar-foreground: #d5e6e6;
-  --sidebar-primary: var(--brand-accent);
-  --sidebar-primary-foreground: var(--brand-primary);
-  --sidebar-accent: #1d4347;
+  --sidebar: #000000;
+  --sidebar-foreground: #f5f5f5;
+  --sidebar-primary: #ffffff;
+  --sidebar-primary-foreground: #000000;
+  --sidebar-accent: #262626;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #24494d;
-  --sidebar-ring: var(--brand-accent);
+  --sidebar-border: #262626;
+  --sidebar-ring: #ffffff;
 }

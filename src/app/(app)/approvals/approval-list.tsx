@@ -68,7 +68,10 @@ export function ApprovalList({ items, currentUserId, canResubmit, draftInvoiceId
                   </div>
                   {own ? <Badge variant="outline">Your request: someone else must decide</Badge> : (
                     <div className="flex gap-2">
-                      <Button disabled={busy} onClick={() => run(() => api(`/api/v1/approvals/${item.id}/decide`, { method: "POST", body: { approved: true } }))}>Approve</Button>
+                      <Button disabled={busy} onClick={() => run(async () => {
+                        const result = await api<{ executionError?: string } | undefined>(`/api/v1/approvals/${item.id}/decide`, { method: "POST", body: { approved: true } });
+                        if (result?.executionError) throw new Error(`Approved, but it could not be carried out: ${result.executionError}`);
+                      })}>Approve</Button>
                       <Dialog open={rejecting === item.id} onOpenChange={(open) => setRejecting(open ? item.id : null)}>
                         <DialogTrigger asChild><Button variant="outline">Reject</Button></DialogTrigger>
                         <DialogContent>
