@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppError } from "@services/errors";
 import { getInvoice, listAccounts, listTaxRates } from "@services/finance";
+import { listPaymentRequests } from "@services/payment-gateways";
 import { hasPermission } from "@services/rbac";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { formatDate, formatMoney, formatRate, titleCase, toClient } from "@/lib/format";
 import { db } from "@/lib/server/db";
 import { requireUser } from "@/lib/server/session";
-import { InvoiceDialog, PostButton, ReasonAction, RecordPayment } from "../../finance-forms";
+import { InvoiceDialog, PostButton, ReasonAction, RecordPayment, RequestPayment } from "../../finance-forms";
 
 export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser("finance.read");
@@ -24,6 +25,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const money = (amount: string) => formatMoney(amount, invoice.currency);
   const receivable = invoice.status === "ISSUED" || invoice.status === "PARTIALLY_PAID";
   const [accounts, taxRates] = canWrite ? await Promise.all([listAccounts(db, { activeOnly: true }), listTaxRates(db)]) : [[], []];
+  const paymentRequests = toClient(await listPaymentRequests(db, invoice.id));
   const activePayments = invoice.payments.filter((payment) => !payment.reversedAt).length;
   const editItems = invoice.items.map((item) => ({
     description: item.description, quantity: item.quantity, unitPrice: item.unitPrice, discount: item.discount,
@@ -50,6 +52,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             {invoice.status === "DRAFT" && <InvoiceDialog taxRates={taxRates.filter((t) => t.active).map((t) => ({ code: t.code, name: t.name }))} invoice={{ id: invoice.id, dueAt: invoice.dueAt, items: editItems }} />}
             {invoice.status === "DRAFT" && <PostButton url={`/api/v1/invoices/${invoice.id}/submit`} label="Submit for approval" />}
             {receivable && <RecordPayment invoiceId={invoice.id} balance={invoice.balance} currency={invoice.currency} bankAccounts={accounts.filter((a) => a.isCash).map((a) => ({ value: a.id, label: `${a.code} ${a.name}` }))} />}
+            {receivable && canWrite && <RequestPayment invoiceId={invoice.id} balance={invoice.balance} currency={invoice.currency} bankAccounts={accounts.filter((a) => a.isCash).map((a) => ({ value: a.id, label: `${a.code} ${a.name}` }))} />}
             {(invoice.status === "DRAFT" || (invoice.status === "ISSUED" && activePayments === 0)) && (
               <ReasonAction label="Void" title={`Void ${invoice.number}`} description="The number stays used. An issued invoice is reversed in the ledger." url={`/api/v1/invoices/${invoice.id}/void`} />
             )}
@@ -102,6 +105,28 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
           </ul>
         </CardContent>
       </Card>
+      {paymentRequests.length > 0 && (
+        <Card>
+          <CardHeader><CardTitle>Payment requests</CardTitle></CardHeader>
+          <CardContent>
+            <ul className="divide-y text-sm">
+              {paymentRequests.map((request) => (
+                <li key={request.id} className="flex flex-wrap items-center justify-between gap-2 py-2" data-testid="payment-request" data-status={request.status}>
+                  <span>
+                    <span className="font-medium">{money(request.amount)}</span> by {request.provider === "MPESA" ? "M-Pesa" : "Paystack"} on {formatDate(request.createdAt)}
+                    <Badge variant={request.status === "FAILED" || request.status === "NEEDS_REVIEW" ? "destructive" : request.status === "SUCCEEDED" ? "secondary" : "outline"} className="ml-2">{titleCase(request.status)}</Badge>
+                    {request.failureReason && <span className="block text-xs text-muted-foreground">{request.failureReason}</span>}
+                  </span>
+                  <span className="flex items-center gap-2">
+                    {request.status === "PENDING" && request.paymentUrl && <a href={request.paymentUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2">Payment link</a>}
+                    {canWrite && request.status === "PENDING" && <PostButton url={`/api/v1/payment-requests/${request.id}/check`} label="Check status" />}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

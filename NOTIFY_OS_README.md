@@ -1,6 +1,6 @@
-# Notify OS (0.8.0, Phases 1-7 of 8) — Notify Labs Limited
+# Notify OS (0.9.0) — Notify Labs Limited
 
-**Status: everything except payment integrations and deployment. This is not yet the complete product; modules from later phases show "Not built yet".** See the build plan in `CLAUDE.md`.
+**Status: all eight phases are built. It has not yet been deployed or run against real OpenAI, Redis, Paystack or M-Pesa accounts.** The backend guide for engineers is `docs/architecture/backend.md`, which lists every endpoint and known gap.
 
 ## What works
 - Next.js 16 app with invitation-only sign-in: email and password (Argon2id), optional authenticator MFA, Google OAuth.
@@ -21,8 +21,14 @@
 
 Details: [identity and security](docs/architecture/identity-and-security.md), [interface shell](docs/architecture/ui-shell.md), [CRM and sales](docs/architecture/crm-and-sales.md), [finance](docs/architecture/finance.md), [projects, people and documents](docs/architecture/projects-people-documents.md), [dashboard](docs/architecture/dashboard.md), [agents, workflows and voice](docs/architecture/agents-and-workflows.md), [data protection](docs/security/data-protection.md), [database](docs/architecture/database.md), [OpenAPI](docs/api/openapi.yaml).
 
-## Not built yet
-Phase 8: payment integrations, Docker and AWS.
+## Payments
+On an issued invoice, staff with `finance.write` can create a Paystack link or send an M-Pesa prompt. Set the variables in `.env.example`. See Payments in `docs/architecture/backend.md`, and test M-Pesa against the Daraja sandbox first.
+
+## Docker and AWS
+```bash
+docker compose up --build
+```
+This runs the app, worker and Redis locally against the database in `.env`. AWS steps are in `infra/terraform/README.md`.
 
 ## Setup
 ```

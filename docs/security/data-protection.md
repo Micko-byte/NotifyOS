@@ -35,9 +35,13 @@ These cannot be solved in code:
 ## Not built yet
 - **Automatic retention:** nothing is deleted on a schedule. Records are archived, not erased.
 - **Data subject requests:** there is no tool to export or erase one person's data. Today this means manual database work. Erasure also has to respect posted journals, which are immutable by design.
-- **Breach detection and alerts:** error reporting arrives in Phase 8.
+- **Breach detection and alerts:** there is no error reporting service. Errors go to the logs only.
 - **Virus scanning of uploads.**
 - **Rotation of `ENCRYPTION_KEY`.**
+
+## Payments
+- Payment requests store the customer's email or phone number, so include them in your notices and retention schedule. Card details never reach Notify OS: customers pay on Paystack's page.
+- Webhook bodies are not logged or stored. Only the provider and event id are kept.
 
 ## AI agents and voice
 - Text sent to an agent, and what its tools return, goes to OpenAI, which is a transfer of personal data out of Kenya when records name people. Check OpenAI's data processing terms and record this transfer before turning agents on.

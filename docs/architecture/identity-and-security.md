@@ -57,4 +57,4 @@ Supabase exposes the `public` schema through its Data API. Migration `identity_a
 
 ## Test isolation
 `npm test` and `npm run test:e2e` run against a disposable local Postgres started by `scripts/with-test-db.ts`. Environment variables set there override `.env`, and the helpers that truncate tables refuse any host other than localhost.
-- `next build` copies `.env` into `.next/standalone`. The Phase 8 Dockerfile must not ship it; pass configuration as runtime environment variables.
+- `next build` copies `.env` into `.next/standalone`. `.dockerignore` keeps it out of the image, so configuration is passed as runtime environment variables.

@@ -247,6 +247,37 @@ export function RecordPayment({ invoiceId, balance, currency, bankAccounts }: { 
   );
 }
 
+export function RequestPayment({ invoiceId, balance, currency, bankAccounts }: { invoiceId: string; balance: string; currency: string; bankAccounts: { value: string; label: string }[] }) {
+  return (
+    <>
+      <FormDialog
+        trigger="Paystack link"
+        title="Create a Paystack payment link"
+        description="The invoice is only marked paid after Paystack confirms the payment."
+        submitLabel="Create link"
+        fields={[
+          { name: "email", label: "Customer email", type: "email", required: true },
+          { name: "amount", label: `Amount in ${currency}`, type: "number", required: true, min: "0", step: "0.01", defaultValue: balance },
+          { name: "bankAccountId", label: "Settles into", type: "select", required: true, options: bankAccounts },
+        ]}
+        onSubmit={(values) => api(`/api/v1/invoices/${invoiceId}/payment-requests`, { method: "POST", body: { ...values, provider: "PAYSTACK" } })}
+      />
+      <FormDialog
+        trigger="M-Pesa prompt"
+        title="Send an M-Pesa prompt"
+        description="The customer gets a prompt on their phone. M-Pesa takes whole shillings, in KES only."
+        submitLabel="Send prompt"
+        fields={[
+          { name: "phone", label: "Customer phone", required: true, hint: "Such as 0712345678" },
+          { name: "amount", label: "Amount in KES", type: "number", required: true, min: "0", step: "1", defaultValue: balance },
+          { name: "bankAccountId", label: "Settles into", type: "select", required: true, options: bankAccounts },
+        ]}
+        onSubmit={(values) => api(`/api/v1/invoices/${invoiceId}/payment-requests`, { method: "POST", body: { ...values, provider: "MPESA" } })}
+      />
+    </>
+  );
+}
+
 // ---- Expenses and vendors --------------------------------------------------------------------------------------
 
 export function NewExpense({ accounts, bankAccounts, vendors, taxRates, currencies, projects = [], campaigns = [] }: { accounts: Option[]; bankAccounts: Option[]; vendors: Option[]; taxRates: { code: string; name: string }[]; currencies: string[]; projects?: Option[]; campaigns?: Option[] }) {

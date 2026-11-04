@@ -12,7 +12,7 @@ PostgreSQL on Supabase, through Prisma. `DATABASE_URL` is the pooled runtime con
 | Marketing and partners | Campaign, ContentItem, Partner, PartnerAgreement, PartnerNote |
 | People | Employee, LeaveRequest |
 | Documents | Document, DocumentRoleAccess, DocumentVersion, DocumentBlob, DocumentChunk |
-| Finance | Currency, TaxRate, ExchangeRate, DocumentCounter, Invoice, InvoiceItem, Payment, Vendor, Expense, Account, AccountingPeriod, JournalEntry, JournalLine, Budget, BudgetLine, BankStatementLine, BankMatch, CompanySetting |
+| Finance | Currency, TaxRate, ExchangeRate, DocumentCounter, Invoice, InvoiceItem, Payment, Vendor, Expense, Account, AccountingPeriod, JournalEntry, JournalLine, Budget, BudgetLine, PaymentRequest, BankStatementLine, BankMatch, CompanySetting |
 | Platform | ApprovalRequest, AuditLog, WebhookEvent |
 | Agents and workflows | Agent, AgentRun, AgentToolCall, WorkflowRun |
 

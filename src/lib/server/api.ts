@@ -123,6 +123,13 @@ export function secured<B extends ZodTypeAny | undefined = undefined, Q extends 
   }, handler);
 }
 
+/** The exact bytes of a provider's message, which is what its signature covers. Far larger than any real one is refused. */
+export async function webhookBody(req: NextRequest) {
+  const text = await req.text();
+  if (text.length > 1_000_000) throw new AppError("too_large", 413, "Body is too large");
+  return text;
+}
+
 /** Deliberately unauthenticated route. Rate limited by client IP. */
 export function publicRoute<B extends ZodTypeAny | undefined = undefined, Q extends ZodTypeAny | undefined = undefined>(
   config: Omit<Options<B, Q>, "rateLimit"> & { rateLimit: Limit | "none"; bucket: string },

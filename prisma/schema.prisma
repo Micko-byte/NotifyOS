@@ -224,6 +224,7 @@ model User {
   leaveDecisions     LeaveRequest[]
   documents          Document[]
   documentVersions   DocumentVersion[]
+  paymentRequests PaymentRequest[]
   agentRuns          AgentRun[]
 }
 
@@ -572,6 +573,7 @@ model Account {
   expenses         Expense[]           @relation("ExpenseAccount")
   expensesPaidFrom Expense[]           @relation("ExpensePaidFrom")
   payments         Payment[]
+  paymentRequests  PaymentRequest[]
   budgetLines      BudgetLine[]
   statementLines   BankStatementLine[]
 
@@ -658,6 +660,7 @@ model Invoice {
   createdBy      User?         @relation(fields: [createdById], references: [id])
   items          InvoiceItem[]
   payments       Payment[]
+  paymentRequests PaymentRequest[]
   projectId      String?       @db.Uuid
   project        Project?      @relation(fields: [projectId], references: [id])
 
@@ -1282,4 +1285,37 @@ model DocumentChunk {
 
   @@unique([versionId, ordinal])
   @@index([documentId])
+}
+
+enum PaymentRequestStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  NEEDS_REVIEW
+}
+
+/// A payment asked of Paystack or M-Pesa. It only reaches the ledger through recordPayment, once the provider confirms it.
+model PaymentRequest {
+  id            String               @id @default(uuid()) @db.Uuid
+  invoiceId     String               @db.Uuid
+  provider      String // PAYSTACK, MPESA
+  providerRef   String?
+  amount        Decimal              @db.Decimal(18, 2)
+  currency      String
+  bankAccountId String               @db.Uuid
+  email         String?
+  phone         String?
+  paymentUrl    String?
+  status        PaymentRequestStatus @default(PENDING)
+  failureReason String?
+  createdById   String?              @db.Uuid
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  invoice       Invoice              @relation(fields: [invoiceId], references: [id])
+  bankAccount   Account              @relation(fields: [bankAccountId], references: [id])
+  createdBy     User?                @relation(fields: [createdById], references: [id])
+
+  @@unique([provider, providerRef])
+  @@index([invoiceId])
+  @@index([status])
 }

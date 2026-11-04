@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main, build/notify-os]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    env:
+      TEST_REDIS_URL: redis://localhost:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run typecheck
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the app and worker images
+        run: |
+          docker build --target app -t notify-os-app .
+          docker build --target worker -t notify-os-worker .
+      - name: Confirm the app image boots
+        run: |
+          # Throwaway values for a boot check. The health route fails without a database, so a real one runs beside it.
+          docker network create boot
+          docker run -d --name db --network boot -e POSTGRES_PASSWORD=boot-check postgres:16-alpine
+          for i in $(seq 1 30); do docker exec db pg_isready -U postgres && break; sleep 2; done
+          URL=postgresql://postgres:boot-check@db:5432/postgres
+          docker run --rm --network boot -e DATABASE_URL=$URL -e DIRECT_URL=$URL notify-os-worker npx prisma migrate deploy
+          docker run -d --name app --network boot -p 3000:3000 \
+            -e DATABASE_URL=$URL -e DIRECT_URL=$URL -e AUTH_URL=http://localhost:3000 \
+            -e AUTH_SECRET=boot-check-not-a-secret -e ENCRYPTION_KEY=$(openssl rand -base64 32) notify-os-app
+          for i in $(seq 1 30); do curl -fsS http://localhost:3000/api/v1/health && exit 0; sleep 2; done
+          docker logs app
+          exit 1
+
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false
+      - run: terraform validate

@@ -29,7 +29,7 @@ Unbuilt modules show an explicit "Not built yet" page listing what is planned. T
 
 ## Admin screens
 - **Audit Logs** reads real audit rows, with a filter by exact action and paging.
-- **Integrations** shows whether each credential is present on the server. It never shows values, and presence does not prove a credential works. Editable settings arrive in Phase 8.
+- **Integrations** shows whether each credential is present on the server. It never shows values, and presence does not prove a credential works. Credentials are set as environment variables or in Secrets Manager, not on this screen.
 - **Component Library** shows every shared component. All its text and rows are labelled examples, not company data.
 
 ## Testing

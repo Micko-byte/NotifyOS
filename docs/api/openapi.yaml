@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Notify OS API
-  version: 0.8.0
+  version: 0.9.0
   description: >
     Internal API for Notify OS. Every route except those marked public requires a signed-in session (Auth.js session
     cookie). Permissions are checked on the server against the caller's database roles on every request. Successful
@@ -821,6 +821,92 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         "422": { $ref: "#/components/responses/Invalid" }
+  /invoices/{id}/payment-requests:
+    get:
+      summary: "List Paystack and M-Pesa requests for an invoice"
+      description: "Requires finance.read."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      summary: "Create a Paystack payment link or send an M-Pesa prompt. Nothing is posted until the provider confirms"
+      description: "Requires finance.write. Rate limited to 20 a minute."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [provider, email, amount, bankAccountId]
+                  properties:
+                    provider: { const: PAYSTACK }
+                    email: { type: string, format: email }
+                    amount: { type: string, description: Decimal string in the invoice currency }
+                    bankAccountId: { type: string, format: uuid, description: The cash account it settles into }
+                - type: object
+                  required: [provider, phone, amount, bankAccountId]
+                  properties:
+                    provider: { const: MPESA }
+                    phone: { type: string, description: "A Kenyan mobile number, such as 0712345678" }
+                    amount: { type: string, description: Whole shillings as a decimal string. KES only }
+                    bankAccountId: { type: string, format: uuid, description: The cash account it settles into }
+      responses:
+        "201": { description: Created. A Paystack request includes paymentUrl }
+        "400": { description: "Invalid phone, amount or account" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "502": { description: The provider refused or could not be reached }
+        "503": { $ref: "#/components/responses/NotConfigured" }
+  /payment-requests/{id}/check:
+    post:
+      summary: "Ask the provider for the current state of a pending request, for when its message never arrived"
+      description: "Requires finance.write. Rate limited to 30 a minute."
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: The request after checking }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "502": { description: The provider could not be reached }
+        "503": { $ref: "#/components/responses/NotConfigured" }
+  /webhooks/paystack:
+    post:
+      summary: "Paystack events. Public, and authenticated by the x-paystack-signature HMAC-SHA512 over the raw body"
+      description: "A charge.success event is confirmed with Paystack before posting. A repeat does nothing. Any non-2xx makes Paystack retry."
+      security: []
+      parameters: [{ name: x-paystack-signature, in: header, required: true, schema: { type: string } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: Received }
+        "400": { description: Not valid JSON }
+        "401": { description: The signature does not match }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "502": { description: Paystack could not confirm yet; it will retry }
+        "503": { $ref: "#/components/responses/NotConfigured" }
+  /webhooks/mpesa/{token}:
+    post:
+      summary: "M-Pesa STK callbacks. Public. Daraja signs nothing, so the address holds a secret and the result is confirmed by querying Daraja"
+      description: "Answers {ResultCode, ResultDesc} as Daraja expects. A repeat does nothing."
+      security: []
+      parameters: [{ name: token, in: path, required: true, schema: { type: string }, description: The value of MPESA_CALLBACK_TOKEN }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: Accepted }
+        "400": { description: Not an M-Pesa callback }
+        "404": { description: Wrong address }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "502": { description: Daraja could not confirm }
+        "503": { $ref: "#/components/responses/NotConfigured" }
   /payments:
     get:
       summary: "List payments"

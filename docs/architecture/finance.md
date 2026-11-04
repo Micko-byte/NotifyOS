@@ -61,6 +61,9 @@ All reports are computed live from posted journals, in KES. Nothing is cached or
 | Lock or unlock periods, tax rates, payment terms | `finance.approve` |
 | Approve an invoice | `approvals.decide` and `finance.approve`, and not the requester |
 
+## Paystack and M-Pesa
+See Payments in `backend.md`. A provider's message is checked, confirmed with the provider, and only then posted through `recordPayment`.
+
 ## Other limits
 - **No separation of duties on manual journals or payments:** anyone with `finance.write` can post them alone. Only invoices go through approval.
 - **No credit notes:** void and re-issue instead, which only works before any payment.

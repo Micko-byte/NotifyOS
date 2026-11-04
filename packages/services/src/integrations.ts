@@ -29,8 +29,7 @@ export function integrationStatuses(): IntegrationStatus[] {
     entry("google", "Google sign-in", "Lets invited users sign in with Google", ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"]),
     entry("openai", "OpenAI", "AI agents and voice", ["OPENAI_API_KEY"]),
     entry("redis", "Redis", "Background workflows", ["REDIS_URL"]),
-    entry("paystack", "Paystack", "Card and bank payments (Phase 8)", ["PAYSTACK_SECRET_KEY"]),
-    entry("mpesa", "M-Pesa", "Mobile money payments (Phase 8)", ["MPESA_CONSUMER_KEY", "MPESA_CONSUMER_SECRET"]),
-    entry("sentry", "Sentry", "Error reporting (Phase 8)", ["SENTRY_DSN"]),
+    entry("paystack", "Paystack", "Card and bank payments on invoices", ["PAYSTACK_SECRET_KEY"], false, "Register <AUTH_URL>/api/v1/webhooks/paystack in the Paystack dashboard"),
+    entry("mpesa", "M-Pesa", "Mobile money prompts on invoices", ["MPESA_CONSUMER_KEY", "MPESA_CONSUMER_SECRET", "MPESA_SHORTCODE", "MPESA_PASSKEY", "MPESA_CALLBACK_TOKEN"], false, "MPESA_ENV chooses sandbox or production. Sandbox is the default"),
   ];
 }
