@@ -150,10 +150,10 @@ resource "aws_security_group" "redis" {
 
 # Load balancer
 resource "aws_lb" "app" {
-  name               = local.name
-  load_balancer_type = "application"
-  security_groups    = [aws_security_group.alb.id]
-  subnets            = aws_subnet.public[*].id
+  name                       = local.name
+  load_balancer_type         = "application"
+  security_groups            = [aws_security_group.alb.id]
+  subnets                    = aws_subnet.public[*].id
   drop_invalid_header_fields = true
 }
 
