@@ -13,11 +13,11 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
-    "db:seed": "tsx prisma/seed.ts",
-    "admin:invite": "tsx scripts/create-admin-invite.ts",
+    "db:seed": "tsx --env-file-if-exists=.env prisma/seed.ts",
+    "admin:invite": "tsx --env-file-if-exists=.env scripts/create-admin-invite.ts",
     "test:e2e:dev": "tsx scripts/with-test-db.ts playwright test -c playwright.dev.config.ts",
-    "finance:backfill": "tsx scripts/backfill-invoice-journals.ts",
-    "worker": "tsx scripts/worker.ts"
+    "finance:backfill": "tsx --env-file-if-exists=.env scripts/backfill-invoice-journals.ts",
+    "worker": "tsx --env-file-if-exists=.env scripts/worker.ts"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",
