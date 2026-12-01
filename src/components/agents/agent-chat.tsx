@@ -70,7 +70,7 @@ export function AgentChat({ initialAgent = "executive" }: { initialAgent?: strin
             id={`${id}-agent`}
             value={agentKey}
             onChange={(event) => { setAgentKey(event.target.value); setConversationId(undefined); setTurns([]); setError(null); }}
-            className="h-9 w-full rounded-full border border-input bg-transparent px-3.5 text-sm"
+            className="h-9 w-full rounded-full border border-input bg-transparent px-3.5 text-base sm:text-sm"
           >
             {enabled.map((item) => <option key={item.key} value={item.key}>{item.name}</option>)}
             {enabled.length === 0 && <option value={agentKey}>Loading...</option>}

@@ -1,6 +1,7 @@
 // Runs a command against a disposable local Postgres so tests can never touch the real database.
 // Usage: tsx scripts/with-test-db.ts <command...>
 // Set TEST_DATABASE_URL to use an existing local server instead (for example in CI).
+// Set TEST_DB_PORT if the default port is taken or reserved; Windows with Hyper-V or WSL often reserves ranges around 54329.
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -9,7 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import EmbeddedPostgres from "embedded-postgres";
 
-const PORT = 54329;
+const PORT = Number(process.env.TEST_DB_PORT) || 54329;
 const DB_NAME = "notify_test";
 
 function portInUse(port: number) {

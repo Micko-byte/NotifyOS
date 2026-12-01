@@ -3,13 +3,49 @@
 import * as React from "react"
 import { cn } from "cn"
 
+/**
+ * Copies each column heading onto its body cells as data-label, so globals.css can show every row as a labelled card on
+ * phones. Explicit roles keep the table's meaning for screen readers once phone styles change how the cells display.
+ */
+function labelCells(table: HTMLTableElement) {
+  table.setAttribute("role", "table")
+  const headings = Array.from(table.querySelectorAll<HTMLTableCellElement>(":scope > thead > tr:last-child > th"))
+  const labels: string[] = []
+  for (const th of headings) {
+    th.setAttribute("role", "columnheader")
+    for (let span = 0; span < (th.colSpan || 1); span++) labels.push(th.textContent?.trim() ?? "")
+  }
+  for (const row of Array.from(table.rows)) {
+    row.setAttribute("role", "row")
+    if (row.parentElement?.tagName === "THEAD") continue
+    let column = 0
+    for (const cell of Array.from(row.cells)) {
+      if (cell.tagName === "TD") cell.setAttribute("role", "cell")
+      const label = labels[column] ?? ""
+      if (cell.getAttribute("data-label") !== label) cell.setAttribute("data-label", label)
+      column += cell.colSpan || 1
+    }
+  }
+}
+
 function Table({ className, ...props }: React.ComponentProps<"table">) {
+  const ref = React.useRef<HTMLTableElement>(null)
+  React.useEffect(() => {
+    const table = ref.current
+    if (!table) return
+    labelCells(table)
+    // Rows change after filtering, paging and live updates; only added or removed nodes matter, so labelling cannot loop.
+    const observer = new MutationObserver(() => labelCells(table))
+    observer.observe(table, { childList: true, subtree: true })
+    return () => observer.disconnect()
+  }, [])
   return (
     <div
       data-slot="table-container"
       className="relative w-full overflow-x-auto"
     >
       <table
+        ref={ref}
         data-slot="table"
         className={cn("w-full caption-bottom text-sm", className)}
         {...props}

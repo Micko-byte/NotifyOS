@@ -28,7 +28,7 @@ export type FieldDef = {
 
 type Match = { type: string; name: string; detail?: string | null; reason: string };
 
-const selectLook = "h-9 w-full rounded-md border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30";
+const selectLook = "h-9 w-full rounded-md border border-input bg-transparent px-2.5 text-base sm:text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30";
 
 export function FormFields({ fields }: { fields: FieldDef[] }) {
   const prefix = useId();
@@ -113,7 +113,7 @@ export function FormDialog({ trigger, triggerVariant, title, description, fields
   return (
     <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (!next) reset(); }}>
       <DialogTrigger asChild><Button variant={triggerVariant}>{trigger}</Button></DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}

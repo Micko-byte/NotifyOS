@@ -208,9 +208,9 @@ export function VoiceAssistant({ agentKey = "operations" }: { agentKey?: string 
   const busy = phase === "requesting" || phase === "transcribing" || phase === "thinking";
 
   return (
-    <div className="pointer-events-none fixed right-4 bottom-4 z-30 flex flex-col items-end gap-2">
+    <div className="pointer-events-none fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 flex flex-col items-end gap-2">
       {open && (
-        <section aria-label="Sekani voice" data-testid="voice-panel" className="pointer-events-auto max-h-[75vh] w-[calc(100vw-2rem)] max-w-sm space-y-4 overflow-y-auto rounded-3xl border bg-card p-4 shadow-xl">
+        <section aria-label="Sekani voice" data-testid="voice-panel" className="pointer-events-auto max-h-[75dvh] w-[calc(100vw-2rem)] max-w-sm space-y-4 overflow-y-auto rounded-3xl border bg-card p-4 shadow-xl">
           <div className="flex items-center gap-3">
             <SekaniMark className="size-9" />
             <div className="min-w-0 flex-1">

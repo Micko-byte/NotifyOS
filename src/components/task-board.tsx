@@ -63,7 +63,7 @@ export function TaskBoard({ tasks, canWrite, people, milestones = [], showProjec
   return (
     <>
       {error && <div className="mb-3"><Alert>{error}</Alert></div>}
-      <div className="flex gap-3 overflow-x-auto pb-3" data-testid="task-board">
+      <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 sm:snap-none" data-testid="task-board">
         {COLUMNS.map((column) => {
           const cards = tasks.filter((task) => task.status === column);
           return (
@@ -78,7 +78,7 @@ export function TaskBoard({ tasks, canWrite, people, milestones = [], showProjec
                 const id = event.dataTransfer.getData("text/plain");
                 if (tasks.find((task) => task.id === id)?.status !== column) void move(id, column);
               } : undefined}
-              className={cn("flex w-60 shrink-0 flex-col rounded-lg border bg-muted/50 p-2 lg:w-auto lg:min-w-40 lg:flex-1 lg:shrink", over === column && "border-ring bg-accent/40")}
+              className={cn("flex w-[82vw] max-w-72 shrink-0 snap-start flex-col rounded-lg sm:w-60 border bg-muted/50 p-2 lg:w-auto lg:min-w-40 lg:flex-1 lg:shrink", over === column && "border-ring bg-accent/40")}
             >
               <h3 className="mb-2 flex items-center justify-between px-1 text-sm font-semibold">{titleCase(column)} <span className="text-xs font-normal text-muted-foreground">{cards.length}</span></h3>
               <ul className="flex flex-1 flex-col gap-2">
@@ -99,7 +99,7 @@ export function TaskBoard({ tasks, canWrite, people, milestones = [], showProjec
                     <p className="text-xs text-muted-foreground">{task.assignee ? task.assignee.name ?? task.assignee.email : "Unassigned"}{task.milestone ? ` · ${task.milestone.name}` : ""}</p>
                     {canWrite && (
                       <div className="mt-2 flex gap-1.5">
-                        <select aria-label={`Move ${task.title}`} value={task.status} onChange={(event) => move(task.id, event.target.value as Status)} className="h-7 min-w-0 flex-1 rounded-md border border-input bg-transparent px-1.5 text-xs">
+                        <select aria-label={`Move ${task.title}`} value={task.status} onChange={(event) => move(task.id, event.target.value as Status)} className="h-9 min-w-0 flex-1 rounded-md border border-input bg-transparent px-1.5 text-base sm:h-7 sm:text-xs">
                           {COLUMNS.map((option) => <option key={option} value={option}>{titleCase(option)}</option>)}
                         </select>
                         <FormDialogButton task={task} people={people} milestones={milestones} />
