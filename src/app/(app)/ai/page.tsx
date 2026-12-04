@@ -11,7 +11,8 @@ export default async function AiPage() {
     <section>
       <PageHeader title="Sekani" description="Sekani acts within your own permissions. Financial actions wait for someone else to approve them." />
       <AiNav canManage={hasPermission(user, "agents.manage")} />
-      <Card><CardContent className="flex h-[32rem] flex-col"><AgentChat /></CardContent></Card>
+      {/* On phones the chat fills the screen but stops above the floating voice button. */}
+      <Card><CardContent className="flex h-[max(22rem,calc(100dvh-21.5rem))] flex-col sm:h-[32rem]"><AgentChat /></CardContent></Card>
     </section>
   );
 }
