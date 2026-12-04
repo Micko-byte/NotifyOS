@@ -1889,6 +1889,42 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { description: Not found }
         "409": { description: Only a failed run can be retried }
+  /settings/company:
+    get:
+      summary: "Company details"
+      description: "Requires settings.manage."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      summary: "Change company details"
+      description: "Requires settings.manage. Fields left out stay as they are; an empty value or null clears one. Recorded in the audit log."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "legalName, tradingName, kraPin, registrationNumber, email, phone, address, website" } } } }
+      responses:
+        "200": { description: Success }
+        "400": { description: Outside the allowed range }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /settings/retention:
+    get:
+      summary: "Data retention policy"
+      description: "Requires settings.manage."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      summary: "Change the data retention policy"
+      description: "Requires settings.manage. Fields left out stay as they are; an empty value or null clears one. Recorded in the audit log."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "readNotificationsDays (7-3650), agentConversationDays (30-3650), finishedWorkflowRunsDays (30-3650); null keeps forever" } } } }
+      responses:
+        "200": { description: Success }
+        "400": { description: Outside the allowed range }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
   /audit-logs:
     get:
       summary: Read audit logs

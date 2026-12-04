@@ -62,8 +62,8 @@ export const NAV_ITEMS: NavItem[] = [
     description: "Background automation with retries and failure alerts.", planned: [] },
   { key: "audit", label: "Audit Logs", href: "/admin/audit", icon: ScrollText, group: "System", permission: "audit.read", phase: 2, built: true,
     description: "Who did what, and when.", planned: [] },
-  { key: "settings", label: "System Settings", href: "/admin/settings", icon: Settings, group: "System", permission: "settings.manage", phase: 8, built: false,
-    description: "Company-wide configuration.", planned: ["Company details", "Default currency and tax", "Retention policy"] },
+  { key: "settings", label: "System Settings", href: "/admin/settings", icon: Settings, group: "System", permission: "settings.manage", phase: 8, built: true,
+    description: "Company details, currency and tax, and data retention.", planned: [] },
   { key: "components", label: "Component Library", href: "/admin/components", icon: Palette, group: "System", permission: "settings.manage", phase: 2, built: true,
     description: "Every shared interface component, in the Notify theme.", planned: [] },
 ];
