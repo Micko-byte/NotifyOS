@@ -1,18 +1,19 @@
 import Decimal from "decimal.js";
 import { AppError, notConfigured } from "./errors";
+import { configValue } from "./integration-config";
 
 /**
  * The only module that talks to OpenAI for agents and voice. With no key it raises, so a reply is never simulated.
  * Error bodies are never read into messages or logs, because a provider's error can echo the request.
  */
-export const openAiConfigured = () => Boolean(process.env.OPENAI_API_KEY);
+export const openAiConfigured = () => Boolean(configValue("OPENAI_API_KEY"));
 
-export const OPENAI_MISSING = "OPENAI_API_KEY is not set, so the agents and voice are off. Add it on the server to turn them on";
+export const OPENAI_MISSING = "OPENAI_API_KEY is not set, so the agents and voice are off. Add it in Admin → Integrations to turn them on";
 
 const baseUrl = () => (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, "");
 
 function apiKey() {
-  const key = process.env.OPENAI_API_KEY;
+  const key = configValue("OPENAI_API_KEY");
   if (!key) throw notConfigured(OPENAI_MISSING);
   return key;
 }

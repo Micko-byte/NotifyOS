@@ -1,6 +1,7 @@
 // Runs a command against a disposable local Postgres so tests can never touch the real database.
 // Usage: tsx scripts/with-test-db.ts <command...>
 // Set TEST_DATABASE_URL to use an existing local server instead (for example in CI).
+// Set TEST_DB_PORT if the default port is taken or reserved; Windows with Hyper-V or WSL often reserves ranges around 54329.
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -9,7 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import EmbeddedPostgres from "embedded-postgres";
 
-const PORT = 54329;
+const PORT = Number(process.env.TEST_DB_PORT) || 54329;
 const DB_NAME = "notify_test";
 
 function portInUse(port: number) {
@@ -73,6 +74,15 @@ async function main() {
     PAYSTACK_SECRET_KEY: "",
     MPESA_CONSUMER_KEY: "",
     MPESA_CONSUMER_SECRET: "",
+    // Tests must never send real email or write to a real bucket.
+    SMTP_HOST: "",
+    SMTP_USER: "",
+    SMTP_PASSWORD: "",
+    EMAIL_FROM: "",
+    STORAGE_ENDPOINT: "",
+    STORAGE_BUCKET: "",
+    STORAGE_ACCESS_KEY_ID: "",
+    STORAGE_SECRET_ACCESS_KEY: "",
     NOTIFY_TEST_DB: "1",
   };
 

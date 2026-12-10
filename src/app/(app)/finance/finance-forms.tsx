@@ -17,7 +17,7 @@ type Option = { value: string; label: string };
 
 const today = () => new Date().toISOString().slice(0, 10);
 const kesFirst = (codes: string[]) => [...codes].sort((a, b) => (a === "KES" ? -1 : b === "KES" ? 1 : a.localeCompare(b))).map((code) => ({ value: code, label: code }));
-const selectLook = "h-9 w-full rounded-md border border-input bg-transparent px-1.5 text-sm";
+const selectLook = "h-9 w-full rounded-md border border-input bg-transparent px-1.5 text-base sm:text-sm";
 
 function useFormState() {
   const router = useRouter();
@@ -124,7 +124,7 @@ export function JournalDialog({ accounts, journal }: { accounts: Option[]; journ
   return (
     <Dialog open={state.open} onOpenChange={state.setOpen}>
       <DialogTrigger asChild><Button variant={journal ? "outline" : "default"} size={journal ? "sm" : "default"}>{journal ? "Edit" : "New journal"}</Button></DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{journal ? "Edit draft journal" : "New journal"}</DialogTitle>
           <DialogDescription>Saved as a draft in KES. It must balance before it can be posted, and cannot be changed after that.</DialogDescription>
@@ -188,7 +188,7 @@ export function InvoiceDialog({ organisations, currencies, taxRates, invoice, pr
   return (
     <Dialog open={state.open} onOpenChange={state.setOpen}>
       <DialogTrigger asChild><Button variant={invoice ? "outline" : "default"}>{invoice ? "Edit" : "New invoice"}</Button></DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{invoice ? "Edit draft invoice" : "New invoice"}</DialogTitle>
           <DialogDescription>Saved as a draft. Totals are calculated on the server, and someone else must approve it before it is issued and posted.</DialogDescription>
@@ -446,7 +446,7 @@ export function MatchLine({ statementLineId, candidates }: { statementLineId: st
   if (candidates.length === 0) return <span className="text-xs text-muted-foreground">No journal with this amount</span>;
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <select aria-label="Journal to match" value={choice} onChange={(e) => setChoice(e.target.value)} className="h-8 max-w-56 rounded-md border border-input bg-transparent px-1.5 text-xs">
+      <select aria-label="Journal to match" value={choice} onChange={(e) => setChoice(e.target.value)} className="h-9 max-w-56 rounded-md border border-input bg-transparent px-1.5 text-base sm:h-8 sm:text-xs">
         {candidates.map((candidate) => <option key={candidate.value} value={candidate.value}>{candidate.label}</option>)}
       </select>
       <Button
@@ -484,7 +484,7 @@ export function NewBudget({ accounts }: { accounts: Option[] }) {
   return (
     <Dialog open={state.open} onOpenChange={state.setOpen}>
       <DialogTrigger asChild><Button>New budget</Button></DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>New budget</DialogTitle>
           <DialogDescription>In KES. Fill in only the accounts you want to budget for.</DialogDescription>

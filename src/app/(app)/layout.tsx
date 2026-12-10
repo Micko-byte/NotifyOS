@@ -20,7 +20,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           user={{ name: user.name, email: user.email, roles: user.roles.map((r) => r.name) }}
         />
         {/* SidebarInset is already the page's <main> landmark. */}
-        <div className="mx-auto w-full max-w-6xl min-w-0 flex-1 p-4 sm:p-6">{children}</div>
+        {/* Extra bottom space on phones so the floating voice button never covers the last row of a page. */}
+        <div className="mx-auto w-full max-w-6xl min-w-0 flex-1 p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:p-6">{children}</div>
       </SidebarInset>
       {visibleKeys.includes("ai") && <VoiceAssistant />}
     </SidebarProvider>

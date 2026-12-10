@@ -17,9 +17,11 @@
     "admin:invite": "tsx --env-file-if-exists=.env scripts/create-admin-invite.ts",
     "test:e2e:dev": "tsx scripts/with-test-db.ts playwright test -c playwright.dev.config.ts",
     "finance:backfill": "tsx --env-file-if-exists=.env scripts/backfill-invoice-journals.ts",
-    "worker": "tsx --env-file-if-exists=.env scripts/worker.ts"
+    "worker": "tsx --env-file-if-exists=.env scripts/worker.ts",
+    "storage:move": "tsx --env-file-if-exists=.env scripts/move-files-to-storage.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1184.0",
     "@node-rs/argon2": "^2.2.2",
     "@prisma/client": "^5.22.0",
     "bullmq": "^5.81.5",
@@ -29,8 +31,9 @@
     "decimal.js": "^10.4.3",
     "lucide-react": "^1.67.0",
     "mammoth": "1.13.0",
-    "next": "16.4.4",
+    "next": "16.4.6",
     "next-auth": "5.0.0-beta.32",
+    "nodemailer": "10.6.3",
     "otplib": "^13.6.0",
     "qrcode": "^1.5.4",
     "radix-ui": "^1.8.1",
@@ -45,6 +48,7 @@
     "@playwright/test": "^1.64.1",
     "@tailwindcss/postcss": "^4.3.4",
     "@types/node": "^22.0.0",
+    "@types/nodemailer": "8.0.2",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
@@ -59,5 +63,8 @@
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
+  },
+  "overrides": {
+    "nodemailer": "$nodemailer"
   }
 }

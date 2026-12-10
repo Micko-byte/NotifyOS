@@ -185,6 +185,7 @@ model User {
   mfaEnabledAt       DateTime?
   sessionVersion     Int                @default(0) // bump to invalidate every session of this user
   lastLoginAt        DateTime?
+  emailNotifications Boolean            @default(true)
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @default(now()) @updatedAt
   roles              UserRole[]
@@ -251,6 +252,8 @@ model Notification {
   body      String?
   href      String?
   readAt    DateTime?
+  /// Set when an email went out for it (or was attempted), so it is never emailed twice.
+  emailedAt DateTime?
   createdAt DateTime  @default(now())
   user      User      @relation(fields: [userId], references: [id])
 
@@ -1266,8 +1269,11 @@ model DocumentVersion {
 
 // Kept apart from the version row so listing documents never loads file contents.
 model DocumentBlob {
-  versionId String          @id @db.Uuid
-  content   Bytes
+  versionId  String          @id @db.Uuid
+  /// Null when the file is in object storage instead.
+  content    Bytes?
+  /// Object key in the private storage bucket, when file storage is set up.
+  storageKey String?
   version   DocumentVersion @relation(fields: [versionId], references: [id])
 }
 

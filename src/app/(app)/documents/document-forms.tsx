@@ -54,7 +54,7 @@ export function UploadDocument({ documentId, employeeId, roles = [], label }: { 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild><Button variant={documentId || employeeId ? "outline" : "default"}>{label ?? (documentId ? "Upload new version" : "Upload document")}</Button></DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{label ?? (documentId ? "Upload new version" : "Upload document")}</DialogTitle>
           <DialogDescription>

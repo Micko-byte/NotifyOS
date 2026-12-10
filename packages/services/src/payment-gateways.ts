@@ -4,6 +4,7 @@ import { AccountingError } from "./accounting";
 import { audit } from "./audit";
 import { AppError, badRequest, conflict, notConfigured, notFound, unauthenticated } from "./errors";
 import { recordPayment } from "./finance";
+import { configValue } from "./integration-config";
 import { dec } from "./ledger";
 import { notify } from "./notifications";
 import type { AuthUser } from "./rbac";
@@ -17,7 +18,7 @@ export type Http = typeof fetch;
 type Provider = "PAYSTACK" | "MPESA";
 
 const paystackBase = () => process.env.PAYSTACK_BASE_URL || "https://api.paystack.co";
-const mpesaBase = () => process.env.MPESA_BASE_URL || (process.env.MPESA_ENV === "production" ? "https://api.safaricom.co.ke" : "https://sandbox.safaricom.co.ke");
+const mpesaBase = () => process.env.MPESA_BASE_URL || (configValue("MPESA_ENV") === "production" ? "https://api.safaricom.co.ke" : "https://sandbox.safaricom.co.ke");
 
 function publicUrl() {
   const url = process.env.AUTH_URL;
@@ -26,7 +27,7 @@ function publicUrl() {
 }
 
 function paystackKey() {
-  const key = process.env.PAYSTACK_SECRET_KEY;
+  const key = configValue("PAYSTACK_SECRET_KEY");
   if (!key) throw notConfigured("PAYSTACK_SECRET_KEY is not set, so Paystack is off. Payments can still be recorded by hand");
   return key;
 }
@@ -34,11 +35,11 @@ function paystackKey() {
 const MPESA_VARIABLES = ["MPESA_CONSUMER_KEY", "MPESA_CONSUMER_SECRET", "MPESA_SHORTCODE", "MPESA_PASSKEY", "MPESA_CALLBACK_TOKEN"] as const;
 
 function mpesaSettings() {
-  const missing = MPESA_VARIABLES.filter((name) => !process.env[name]);
+  const missing = MPESA_VARIABLES.filter((name) => !configValue(name));
   if (missing.length) throw notConfigured(`${missing.join(", ")} not set, so M-Pesa is off. Payments can still be recorded by hand`);
   return {
-    consumerKey: process.env.MPESA_CONSUMER_KEY!, consumerSecret: process.env.MPESA_CONSUMER_SECRET!, shortcode: process.env.MPESA_SHORTCODE!,
-    passkey: process.env.MPESA_PASSKEY!, callbackToken: process.env.MPESA_CALLBACK_TOKEN!,
+    consumerKey: configValue("MPESA_CONSUMER_KEY")!, consumerSecret: configValue("MPESA_CONSUMER_SECRET")!, shortcode: configValue("MPESA_SHORTCODE")!,
+    passkey: configValue("MPESA_PASSKEY")!, callbackToken: configValue("MPESA_CALLBACK_TOKEN")!,
   };
 }
 

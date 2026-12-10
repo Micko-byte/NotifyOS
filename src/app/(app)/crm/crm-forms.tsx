@@ -114,7 +114,7 @@ export function LeadStatusSelect({ id, status }: { id: string; status: string })
       <select
         aria-label="Lead status"
         defaultValue={status}
-        className="h-8 rounded-md border border-input bg-transparent px-2 text-sm"
+        className="h-9 rounded-md border border-input bg-transparent px-2 text-base sm:h-8 sm:text-sm"
         onChange={async (event) => {
           setError(null);
           try {

@@ -142,7 +142,7 @@ export function NewQuotation({ opportunities, opportunityId, currencies, taxRate
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild><Button>New quotation</Button></DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>New quotation</DialogTitle>
           <DialogDescription>Totals are calculated on the server when you save. Accepted quotations become the invoice lines when the deal is won.</DialogDescription>
@@ -166,7 +166,7 @@ export function NewQuotation({ opportunities, opportunityId, currencies, taxRate
                 <div className="space-y-1"><Label htmlFor={`${prefix}-x${line.key}`}>Discount</Label><Input id={`${prefix}-x${line.key}`} type="number" min="0" step="0.01" value={line.discount} onChange={(e) => change(line.key, "discount", e.target.value)} /></div>
                 <div className="space-y-1">
                   <Label htmlFor={`${prefix}-t${line.key}`}>Tax</Label>
-                  <select id={`${prefix}-t${line.key}`} value={line.taxCode} onChange={(e) => change(line.key, "taxCode", e.target.value)} className="h-9 w-full rounded-md border border-input bg-transparent px-1.5 text-sm">
+                  <select id={`${prefix}-t${line.key}`} value={line.taxCode} onChange={(e) => change(line.key, "taxCode", e.target.value)} className="h-9 w-full rounded-md border border-input bg-transparent px-1.5 text-base sm:text-sm">
                     {taxRates.map((rate) => <option key={rate.code} value={rate.code}>{rate.name}</option>)}
                   </select>
                 </div>

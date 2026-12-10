@@ -31,3 +31,7 @@ Done: Phases 1-8 (see docs/architecture/backend.md). Existing, tested: accountin
 - Every migration that creates a table must enable row level security on it; a test fails otherwise.
 - Provider messages are never believed alone: check the signature or secret address, then confirm with the provider, then post through recordPayment. A repeat must never post twice.
 - `npm test` and `npm run test:e2e` use a disposable local Postgres. Never point them at Supabase.
+- Integration keys (OpenAI, payments, Google, SMTP, storage) are read with configValue() from integration-config.ts, never process.env directly, so keys saved in Admin → Integrations apply. Values saved there are encrypted and never returned to the browser.
+- Email goes only through email.ts. Without SMTP nothing is sent and the link is shown to the admin instead. Notification emails are claimed before sending, so they go at most once.
+- Uploaded files go through file-storage.ts (private S3-compatible bucket) when storage is set up, else into DocumentBlob.content.
+- Merging CRM records archives the duplicate, never deletes it. Merging an organisation with invoices also needs finance.write.

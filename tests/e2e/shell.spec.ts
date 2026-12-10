@@ -134,12 +134,28 @@ test("the AI panel talks to the agents, and is hidden from roles without them", 
 test("integrations show presence only, never values", async ({ page }) => {
   await login(page, "shell-admin@notify.test");
   await page.goto("/admin/integrations");
-  await expect(page.getByTestId("integration-auth")).toContainText("Value present");
-  await expect(page.getByTestId("integration-encryption")).toContainText("Value present");
+  await expect(page.getByTestId("integration-auth")).toContainText("Set up");
+  await expect(page.getByTestId("integration-encryption")).toContainText("Set up");
   await expect(page.getByTestId("integration-google")).toContainText("Not set");
   const text = await page.getByRole("main").innerText();
   expect(text).not.toContain(process.env.AUTH_SECRET!);
   expect(text).not.toContain(process.env.ENCRYPTION_KEY!);
+
+  // A key saved on the screen is stored, shown only as set, and can be removed again.
+  const card = page.getByTestId("integration-google");
+  await card.getByRole("button", { name: "Edit" }).click();
+  await page.getByLabel("Client ID").fill("e2e-client-id.apps.googleusercontent.com");
+  await page.getByLabel("Client secret").fill("sk_test_e2e_should_never_be_shown");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(card).toContainText("Set up");
+  expect(await page.content()).not.toContain("sk_test_e2e_should_never_be_shown");
+  await card.getByRole("button", { name: "Edit" }).click();
+  // Each Remove turns into Keep once pressed, so always press the first one left.
+  await page.getByRole("button", { name: "Remove" }).first().click();
+  await page.getByRole("button", { name: "Remove" }).first().click();
+  await expect(page.getByRole("button", { name: "Keep" })).toHaveCount(2);
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(card).toContainText("Not set");
 });
 
 test("audit logs list real events and can be filtered", async ({ page }) => {
