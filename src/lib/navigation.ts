@@ -57,7 +57,7 @@ export const NAV_ITEMS: NavItem[] = [
   { key: "users", label: "Users & Permissions", href: "/admin/users", icon: KeyRound, group: "System", permission: "users.manage", phase: 1, built: true,
     description: "Invite people, assign roles and manage access.", planned: [] },
   { key: "integrations", label: "Integrations", href: "/admin/integrations", icon: Plug, group: "System", permission: "integrations.manage", phase: 8, built: true,
-    description: "Which external services have credentials. Settings screens arrive in Phase 8.", planned: [] },
+    description: "Keys for email, file storage, payments, Google sign-in and OpenAI.", planned: [] },
   { key: "workflows", label: "Workflows", href: "/admin/workflows", icon: Workflow, group: "System", permission: "workflows.manage", phase: 7, built: true,
     description: "Background automation with retries and failure alerts.", planned: [] },
   { key: "audit", label: "Audit Logs", href: "/admin/audit", icon: ScrollText, group: "System", permission: "audit.read", phase: 2, built: true,

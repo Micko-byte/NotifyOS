@@ -1925,6 +1925,60 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/Invalid" }
+  /crm/merge:
+    post:
+      summary: "Merge duplicate CRM records"
+      description: "Requires crm.write, and finance.write when the duplicate organisation has invoices. Moves everything linked to the duplicate to the kept record and archives the duplicate."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "type (organisation or contact), keepId, mergeId" } } } }
+      responses:
+        "200": { description: Success }
+        "404": { description: A record was not found or is archived }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /integrations:
+    get:
+      summary: "Integration status"
+      description: "Requires integrations.manage. Shows whether each value is set and where it comes from. Secret values are never returned."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      summary: "Save integration keys"
+      description: "Requires integrations.manage. Values are stored encrypted. A string saves a value; null or an empty string removes the saved one. Only the listed variable names are accepted. The audit log records the names, never the values."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "An object of variable names to values, such as SMTP_HOST or PAYSTACK_SECRET_KEY" } } } }
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /integrations/test-email:
+    post:
+      summary: "Send a test email"
+      description: "Requires integrations.manage. Sends to the signed-in user. Rate limited to 5 every 10 minutes."
+      responses:
+        "200": { description: Success }
+        "429": { description: Too many test emails }
+        "502": { description: The SMTP server refused or could not be reached }
+        "503": { description: Email is not set up }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /me/preferences:
+    get:
+      summary: "My preferences"
+      description: "Any signed-in user, for their own account only."
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+    put:
+      summary: "Change my preferences"
+      description: "Any signed-in user, for their own account only."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, description: "emailNotifications (boolean)" } } } }
+      responses:
+        "200": { description: Success }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "422": { $ref: "#/components/responses/Invalid" }
   /audit-logs:
     get:
       summary: Read audit logs

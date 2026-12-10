@@ -4,6 +4,7 @@ import { audit } from "./audit";
 import { chunkPages, extractText, validateUpload } from "./document-parsing";
 import { cosineSimilarity, embeddingsConfigured, openAiEmbedder, type Embedder } from "./embeddings";
 import { badRequest, conflict, forbidden, notFound } from "./errors";
+import { deleteFile, getFile, newStorageKey, putFile, storageConfigured } from "./file-storage";
 import { hasPermission, type AuthUser } from "./rbac";
 
 const person = { select: { email: true, name: true } } as const;
@@ -71,6 +72,8 @@ export async function getDocument(db: PrismaClient, user: AuthUser, id: string) 
 // ---- Upload and versions ---------------------------------------------------------------------------------------
 
 type ParsedVersion = {
+  /** Set once the file is in object storage; otherwise the bytes go in the database. */
+  storageKey?: string;
   filename: string; mimeType: string; bytes: Uint8Array; sha256: string; parseStatus: "PARSED" | "UNSUPPORTED" | "FAILED"; parseError: string | null;
   chunks: { page: number | null; text: string }[];
 };
@@ -91,13 +94,30 @@ async function storeVersion(tx: Prisma.TransactionClient, documentId: string, ve
   const created = await tx.documentVersion.create({
     data: {
       documentId, version, filename: parsed.filename, mimeType: parsed.mimeType, size: parsed.bytes.length, sha256: parsed.sha256,
-      parseStatus: parsed.parseStatus, parseError: parsed.parseError, uploadedById: userId, blob: { create: { content: Buffer.from(parsed.bytes) } },
+      parseStatus: parsed.parseStatus, parseError: parsed.parseError, uploadedById: userId,
+      blob: { create: parsed.storageKey ? { storageKey: parsed.storageKey } : { content: Buffer.from(parsed.bytes) } },
     },
   });
   if (parsed.chunks.length > 0) {
     await tx.documentChunk.createMany({ data: parsed.chunks.map((chunk, ordinal) => ({ documentId, versionId: created.id, ordinal, page: chunk.page, text: chunk.text })) });
   }
   return created;
+}
+
+/**
+ * Uploads the file to object storage before the database transaction, when storage is set up. If the transaction then
+ * fails, the object is removed again; if that also fails it is only an unreferenced object in a private bucket.
+ */
+async function withStoredFile<T>(parsed: ParsedVersion, save: (parsed: ParsedVersion) => Promise<T>): Promise<T> {
+  if (!storageConfigured()) return save(parsed);
+  const storageKey = newStorageKey("documents");
+  await putFile(storageKey, parsed.bytes, parsed.mimeType);
+  try {
+    return await save({ ...parsed, storageKey });
+  } catch (error) {
+    await deleteFile(storageKey);
+    throw error;
+  }
 }
 
 /** Best effort after the upload commits: a failure leaves the document stored and keyword-searchable, and says why. */
@@ -127,7 +147,7 @@ export async function uploadDocument(db: PrismaClient, actor: AuthUser, input: {
   const visibility = input.visibility ?? "INTERNAL";
   if (visibility === "ROLES" && !input.roleIds?.length && !isHr) throw badRequest("Choose at least one role, or make the document internal");
   const parsed = await parseUpload(input.filename, input.bytes);
-  const document = await db.$transaction(async (tx) => {
+  const document = await withStoredFile(parsed, (parsed) => db.$transaction(async (tx) => {
     const created = await tx.document.create({
       data: {
         title: input.title?.trim() || parsed.filename, description: input.description, category: input.category, visibility, isHr, employeeId: input.employeeId, ownerId: actor.id,
@@ -138,7 +158,7 @@ export async function uploadDocument(db: PrismaClient, actor: AuthUser, input: {
     await tx.document.update({ where: { id: created.id }, data: { currentVersionId: version.id } });
     await audit(tx, { actorId: actor.id, action: "document.upload", entity: "Document", entityId: created.id, meta: { filename: parsed.filename, size: parsed.bytes.length, isHr } });
     return { document: created, versionId: version.id };
-  });
+  }));
   // HR documents are never embedded: their text must not leave for a third party.
   if (!isHr) await embedVersion(db, document.versionId, embedder);
   return document.document;
@@ -149,7 +169,7 @@ export async function addVersion(db: PrismaClient, actor: AuthUser, id: string, 
   const document = await accessibleDocument(db, actor, id);
   assertCanChange(actor, document);
   const parsed = await parseUpload(input.filename, input.bytes);
-  const versionId = await db.$transaction(async (tx) => {
+  const versionId = await withStoredFile(parsed, (parsed) => db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "Document" WHERE "id" = ${id}::uuid FOR UPDATE`;
     const latest = await tx.documentVersion.aggregate({ where: { documentId: id }, _max: { version: true } });
     const nextVersion = (latest._max.version ?? 0) + 1;
@@ -157,7 +177,7 @@ export async function addVersion(db: PrismaClient, actor: AuthUser, id: string, 
     await tx.document.update({ where: { id }, data: { currentVersionId: version.id, approvedForAi: false, approvedForAiAt: null, approvedForAiBy: null } });
     await audit(tx, { actorId: actor.id, action: "document.version", entity: "Document", entityId: id, meta: { version: nextVersion, aiApprovalCleared: document.approvedForAi } });
     return version.id;
-  });
+  }));
   if (!document.isHr) await embedVersion(db, versionId, embedder);
   return { versionId };
 }
@@ -202,7 +222,9 @@ export async function downloadVersion(db: PrismaClient, actor: AuthUser, documen
   const version = id ? await db.documentVersion.findFirst({ where: { id, documentId }, include: { blob: true } }) : null;
   if (!version?.blob) throw notFound("That version does not exist");
   await audit(db, { actorId: actor.id, action: "document.download", entity: "Document", entityId: documentId, meta: { version: version.version } });
-  return { filename: version.filename, mimeType: version.mimeType, content: version.blob.content };
+  const content = version.blob.storageKey ? await getFile(version.blob.storageKey) : version.blob.content;
+  if (!content) throw notFound("That file is missing");
+  return { filename: version.filename, mimeType: version.mimeType, content };
 }
 
 /** Re-runs embedding for the current version, such as after OPENAI_API_KEY is added. */

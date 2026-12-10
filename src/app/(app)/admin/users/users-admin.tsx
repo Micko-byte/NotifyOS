@@ -34,7 +34,9 @@ function statusVariant(status: string) {
 export function UsersAdmin({ currentUserId, users, roles, pending }: { currentUserId: string; users: UserRow[]; roles: string[]; pending: Pending[] }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
-  const [link, setLink] = useState<{ email: string; url: string } | null>(null);
+  type Delivery = { email: string; link: string; emailed: boolean; reason?: string };
+  const [link, setLink] = useState<{ email: string; url: string; emailed: boolean; reason?: string } | null>(null);
+  const show = (result: Delivery) => setLink({ email: result.email, url: result.link, emailed: result.emailed, reason: result.reason });
   const [editing, setEditing] = useState<string | null>(null);
 
   async function run(action: () => Promise<void>) {
@@ -53,11 +55,11 @@ export function UsersAdmin({ currentUserId, users, roles, pending }: { currentUs
     const form = new FormData(element);
     setLink(null);
     return run(async () => {
-      const result = await api<{ email: string; link: string }>("/api/v1/invitations", {
+      const result = await api<Delivery>("/api/v1/invitations", {
         method: "POST",
         body: { email: form.get("email"), name: form.get("name") || undefined, roles: form.getAll("role") },
       });
-      setLink({ email: result.email, url: result.link });
+      show(result);
       element.reset();
     });
   };
@@ -91,7 +93,10 @@ export function UsersAdmin({ currentUserId, users, roles, pending }: { currentUs
             <Button type="submit">Create invitation</Button>
             {link && (
               <Alert tone="info">
-                Send this one-time link to {link.email}. It is only shown now: <code data-testid="invite-link" className="break-all">{link.url}</code>
+                {link.emailed
+                  ? <>Emailed to {link.email}. If it doesn&apos;t arrive, send them this one-time link, shown only now: </>
+                  : <>{link.reason ? `${link.reason}. ` : ""}Send this one-time link to {link.email}. It is only shown now: </>}
+                <code data-testid="invite-link" className="break-all">{link.url}</code>
               </Alert>
             )}
           </form>
@@ -152,9 +157,8 @@ export function UsersAdmin({ currentUserId, users, roles, pending }: { currentUs
                     {u.id !== currentUserId && u.status === "SUSPENDED" && <Button variant="outline" size="sm" onClick={() => run(() => api(`/api/v1/users/${u.id}/status`, { method: "PUT", body: { status: "ACTIVE" } }))}>Reactivate</Button>}
                     {u.status === "ACTIVE" && u.id !== currentUserId && (
                       <Button variant="outline" size="sm" onClick={() => run(async () => {
-                        const result = await api<{ link: string }>(`/api/v1/users/${u.id}/password-reset`, { method: "POST" });
-                        setLink({ email: u.email, url: result.link });
-                      })}>Password reset link</Button>
+                        show(await api<Delivery>(`/api/v1/users/${u.id}/password-reset`, { method: "POST" }));
+                      })}>Password reset</Button>
                     )}
                     {u.mfaEnabled && u.id !== currentUserId && <Button variant="outline" size="sm" onClick={() => run(() => api(`/api/v1/users/${u.id}/mfa`, { method: "DELETE" }))}>Reset 2FA</Button>}
                   </div>

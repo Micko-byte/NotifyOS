@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { deliverLink } from "@services/email";
 import { createInvitation, listInvitations } from "@services/identity";
 import { secured } from "@/lib/server/api";
 import { db } from "@/lib/server/db";
@@ -12,8 +13,10 @@ const body = z.object({
 
 export const GET = secured({ permission: "users.manage" }, () => listInvitations(db));
 
-// No email provider is configured, so the link goes back to the admin to deliver. It is shown once.
+// Emailed when email is set up. The link also goes back to the admin, shown once, in case the email doesn't arrive.
 export const POST = secured({ permission: "users.manage", body, status: 201 }, async ({ user, body }) => {
   const issued = await createInvitation(db, user, { email: body.email, name: body.name, roleNames: body.roles });
-  return { id: issued.id, email: issued.email, expiresAt: issued.expiresAt, link: inviteLink(issued.token) };
+  const link = inviteLink(issued.token);
+  const delivery = await deliverLink("invitation", issued.email, link, issued.expiresAt, user.name ?? user.email);
+  return { id: issued.id, email: issued.email, expiresAt: issued.expiresAt, link, ...delivery };
 });

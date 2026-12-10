@@ -74,6 +74,15 @@ async function main() {
     PAYSTACK_SECRET_KEY: "",
     MPESA_CONSUMER_KEY: "",
     MPESA_CONSUMER_SECRET: "",
+    // Tests must never send real email or write to a real bucket.
+    SMTP_HOST: "",
+    SMTP_USER: "",
+    SMTP_PASSWORD: "",
+    EMAIL_FROM: "",
+    STORAGE_ENDPOINT: "",
+    STORAGE_BUCKET: "",
+    STORAGE_ACCESS_KEY_ID: "",
+    STORAGE_SECRET_ACCESS_KEY: "",
     NOTIFY_TEST_DB: "1",
   };
 

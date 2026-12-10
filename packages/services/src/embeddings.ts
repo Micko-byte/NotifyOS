@@ -1,4 +1,5 @@
 import { AppError, notConfigured } from "./errors";
+import { configValue } from "./integration-config";
 
 export const EMBEDDING_MODEL = "text-embedding-3-small";
 const BATCH_SIZE = 96;
@@ -6,12 +7,12 @@ const BATCH_SIZE = 96;
 export type Embedder = (texts: string[]) => Promise<number[][]>;
 
 /** OPENAI_EMBEDDINGS=off turns vector search off while keeping the agents on, such as to control cost. */
-export const embeddingsConfigured = () => Boolean(process.env.OPENAI_API_KEY) && process.env.OPENAI_EMBEDDINGS !== "off";
+export const embeddingsConfigured = () => Boolean(configValue("OPENAI_API_KEY")) && process.env.OPENAI_EMBEDDINGS !== "off";
 
 /** Calls OpenAI directly. With no key it raises rather than returning anything, so nothing is ever simulated. */
 export function openAiEmbedder(fetcher: typeof fetch = fetch): Embedder {
   return async (texts) => {
-    const key = process.env.OPENAI_API_KEY;
+    const key = configValue("OPENAI_API_KEY");
     if (!key) throw notConfigured("OPENAI_API_KEY is not set, so vector search is off");
     const vectors: number[][] = [];
     for (let i = 0; i < texts.length; i += BATCH_SIZE) {

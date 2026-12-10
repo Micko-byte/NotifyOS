@@ -4,6 +4,7 @@ import { AccountingError } from "@services/accounting";
 import { AppError, forbidden, unauthenticated } from "@services/errors";
 import type { SessionUser } from "@services/identity";
 import type { Permission } from "@services/permissions";
+import { refreshConfig } from "@services/integration-config";
 import { hitRateLimit } from "@services/rate-limit";
 import { hasPermission } from "@services/rbac";
 import { db } from "./db";
@@ -95,6 +96,8 @@ function build<B extends ZodTypeAny | undefined, Q extends ZodTypeAny | undefine
   return async (req: NextRequest, context: RouteContext) => {
     try {
       assertSameOrigin(req);
+      // Keys saved in Admin → Integrations, such as for payment webhooks that arrive without a session.
+      await refreshConfig(db);
       const ip = clientIp(req);
       const extra = await prepare(req, ip);
       const { body, query } = await parse(req, options);

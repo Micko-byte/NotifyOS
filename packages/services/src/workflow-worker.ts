@@ -1,6 +1,8 @@
 import { Queue, Worker, type ConnectionOptions } from "bullmq";
 import type { PrismaClient } from "@prisma/client";
+import { sendNotificationEmails } from "./email";
 import { notConfigured } from "./errors";
+import { refreshConfig } from "./integration-config";
 import { applyRetention } from "./settings";
 import { dispatchQueued, emitWeeklyReports, executeRun, recordHeartbeat, runDailyScan } from "./workflows";
 
@@ -61,11 +63,19 @@ export async function startWorker(db: PrismaClient, options: { connection?: Conn
   });
   worker.on("error", (error) => log(`Queue error: ${error.name}. Check REDIS_URL and that the server is running`));
 
+  let lastEmailRun = 0;
   const tick = async () => {
     try {
+      await refreshConfig(db);
       await recordHeartbeat(db);
       const { dispatched, recovered } = await dispatchQueued(db, queueEnqueue(queue));
       if (dispatched || recovered) log(`Dispatched ${dispatched}, recovered ${recovered}`);
+      // Once a minute, so several notifications close together arrive as one email.
+      if (Date.now() - lastEmailRun >= 60000) {
+        lastEmailRun = Date.now();
+        const { sent } = await sendNotificationEmails(db);
+        if (sent) log(`Emailed notifications to ${sent} people`);
+      }
     } catch (error) {
       log(`Dispatch failed, and will try again: ${error instanceof Error ? error.name : "unknown"}`);
     }

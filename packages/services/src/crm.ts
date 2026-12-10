@@ -95,7 +95,7 @@ async function assertNoDuplicates(db: PrismaClient, allow: boolean | undefined, 
   if (matches.length > 0) throw new AppError("duplicate", 409, "This looks like a duplicate of an existing record", { matches });
 }
 
-/** Existing records that share a normalised key, for clean-up. Merging is not built; this only reports them. */
+/** Existing records that share a normalised key, for clean-up. Merging them is in crm-merge.ts. */
 export async function listDuplicateGroups(db: PrismaClient) {
   const [names, emails, phones] = await Promise.all([
     db.organisation.groupBy({ by: ["nameKey"], where: { archivedAt: null }, having: { nameKey: { _count: { gt: 1 } } }, _count: { nameKey: true }, orderBy: { nameKey: "asc" }, take: 50 }),
